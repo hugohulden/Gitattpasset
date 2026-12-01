@@ -311,6 +311,11 @@ textarea { font-family: var(--mono); font-size: .95rem; line-height: 1.5; resize
 .check-chord { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 1.1rem; }
 .check-chord.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
 .check-chord input { width: 22px; height: 22px; accent-color: var(--accent); }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.check-grid .check-chord { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 6px; padding: 8px; border-radius: 14px; }
+.check-diagram { grid-column: 1 / -1; }
+.check-diagram .chord-svg { max-width: 96px; }
+.level-set { padding: 6px 8px 10px; }
 .level-set { border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; padding: 8px 14px 14px; }
 .level-set legend { font-weight: 700; padding: 0 6px; }
 .demo-diagram .chord-svg { max-width: 220px; }

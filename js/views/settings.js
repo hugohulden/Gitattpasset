@@ -73,7 +73,8 @@ export function onboardingView(root) {
         ...LEVELS.map((L) => h('fieldset', { class: 'level-set' }, h('legend', {}, `${L.title}: ${L.desc}`),
           h('div', { class: 'check-grid' }, CHORDS.filter((c) => c.level === L.n).map((c) => h('label', { class: `check-chord ${known.has(c.id) ? 'on' : ''}` },
             h('input', { type: 'checkbox', checked: known.has(c.id), onchange: (e) => { e.target.checked ? known.add(c.id) : known.delete(c.id); e.target.parentElement.classList.toggle('on', e.target.checked); } }),
-            h('span', {}, displayName(c.id))))))),
+            h('span', { class: 'check-name' }, displayName(c.id)),
+            h('span', { class: 'check-diagram', 'aria-hidden': 'true', html: chordSVG(c, { hand: s.settings.hand }) })))))),
       ];
     } else if (step === 1) {
       const demo = h('div', { class: 'demo-diagram', html: chordSVG(CHORDS.find((c) => c.id === 'C'), { hand }) });
