@@ -3,7 +3,7 @@ import { h, fmtTime, fmtMinutes, toast } from '../ui/dom.js';
 import { getState, update, dateKey, addPracticeSeconds, uid } from '../storage.js';
 import {
   buildPlan, planSeconds, BLOCK_INFO, SessionClock, BlockRunner, recordRhythm, applyFeeling,
-  previousOmc, checkUnlock, unlockChord, activePairs, pairScore, songsUnlockedBy,
+  previousOmc, checkUnlock, unlockChord, activePairs, pairScore, songsUnlockedBy, availablePatterns,
 } from '../session.js';
 import { unlock, getContext, signal } from '../audio/engine.js';
 import { keepAwake } from '../wakelock.js';
@@ -11,7 +11,7 @@ import { createTunerPanel } from '../components/tunerPanel.js';
 import { createChordPerfect, createOmc } from '../components/practice.js';
 import { createPlayer } from '../components/player.js';
 import { createSongPlayer } from '../youtube.js';
-import { progressionById, patternById, changesTrackSheet } from '../progressions.js';
+import { progressionById, patternById, changesTrackSheet, suggestedPattern } from '../progressions.js';
 import { pairLabel, displayName, chordById } from '../chords.js';
 import { streak } from '../stats.js';
 
@@ -154,7 +154,9 @@ export function passView(root, params) {
     const opts = m.kind === 'progression'
       ? { progressionId: m.id, bpm: m.bpm, style: m.style }
       : { pair: m.pair.split('|').map((id) => chordById(id).name), bpm: m.bpm, style: m.style };
-    const player = createPlayer({ ...opts, pattern: null, autoStart: true, settingsOpen: false });
+    const prog = m.kind === 'progression' ? progressionById(m.id) : null;
+    const maxLvl = Math.max(...availablePatterns(getState()).map((x) => x.level));
+    const player = createPlayer({ ...opts, pattern: prog ? suggestedPattern(prog, maxLvl) : 'fyra-ned', autoStart: true, settingsOpen: false });
     comp = player;
     const songs = getState().songs;
     stage.replaceChildren(

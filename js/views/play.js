@@ -6,8 +6,8 @@ import { Metronome, TapTempo, CLICK_SOUNDS } from '../audio/metronome.js';
 import { METERS } from '../audio/scheduler.js';
 import { createPlayer } from '../components/player.js';
 import { CHORDS, displayName, chordById, chordForName } from '../chords.js';
-import { activeChords, pickPairs, missingChords } from '../session.js';
-import { SONGS, progressionById, progressionChords } from '../progressions.js';
+import { activeChords, pickPairs, missingChords, availablePatterns } from '../session.js';
+import { SONGS, progressionById, progressionChords, suggestedPattern, patternById } from '../progressions.js';
 
 export function playHubView(root) {
   const tile = (href, icon, title, desc) => h('a', { class: 'tile big-tile', href },
@@ -109,7 +109,7 @@ export function progressionView(root) {
 
 export function backingView(root) {
   return playerPage(root, 'Kompspår', 'Ett litet band som genereras i telefonen. Stäng av instrument du inte vill höra.',
-    { mode: 'band', progressionId: 'pop-g', bpm: 80, pattern: null });
+    { mode: 'band', progressionId: 'pop-g', bpm: 80, pattern: 'fyra-ned' });
 }
 
 export function changesView(root) {
@@ -122,7 +122,7 @@ export function changesView(root) {
   let player = null;
   function mount() {
     player?.destroy();
-    player = createPlayer({ pair: [chordById(a).name, chordById(b).name], mode: 'band', bpm: 70, pattern: null, logPractice: true });
+    player = createPlayer({ pair: [chordById(a).name, chordById(b).name], mode: 'band', bpm: 70, pattern: 'fyra-ned', logPractice: true });
     holder.replaceChildren(player.el);
   }
   root.replaceChildren(h('section', { class: 'view' },
@@ -164,11 +164,17 @@ export function knownSongView(root, id) {
   const p = progressionById(id);
   if (!p) { root.replaceChildren(h('p', {}, 'Låten finns inte.')); return; }
   const missing = missingChords(getState(), p);
-  const player = createPlayer({ progressionId: p.id, bpm: p.bpm, style: p.style, mode: 'band', pattern: null, logPractice: true, lockProgression: true });
+  const maxLvl = Math.max(...availablePatterns(getState()).map((x) => x.level));
+  const pattern = suggestedPattern(p, maxLvl);
+  const simplified = p.strum && pattern !== p.strum;
+  const player = createPlayer({ progressionId: p.id, bpm: p.bpm, style: p.style, mode: 'band', pattern, hearStrum: true, logPractice: true, lockProgression: true });
   root.replaceChildren(h('section', { class: 'view' },
     h('a', { class: 'btn', href: '#/spela/kanda' }, '← Kända låtar'),
     h('h1', {}, p.title), h('p', { class: 'hint' }, `${p.artist} · förenklad ackordföljd · originaltempo ca ${p.bpm} BPM – sänk gärna tempot i början.`),
     p.id.startsWith('l-wonderwall') ? h('p', { class: 'hint' }, 'Originalet spelas med capo på band 2. Utan capo låter det ett helt tonsteg lägre – sätt capo på band 2 om du spelar med inspelningen. G tas här med ring- och lillfinger på band 3 (320033).') : null,
+    h('p', { class: 'hint' }, simplified
+      ? `Slagmönster: ${patternById(pattern).name} (förenklat). Låten passar egentligen med "${patternById(p.strum).name}" – byt under Inställningar när det känns lätt.`
+      : `Slagmönster: ${patternById(pattern).name}. Pilarna under ackordet visar när du slår ner och upp.`),
     missing.length ? h('div', { class: 'banner warn' }, `Den här låten använder ${missing.join(', ')} som du inte övat än. Du kan prova ändå!`) : null,
     player.el,
     h('div', { class: 'card note' }, h('h3', {}, 'Spela med originalet'),

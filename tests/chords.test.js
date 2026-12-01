@@ -56,3 +56,13 @@ test('Alla förinlagda följder tolkas utan fel', () => {
     assertEq(s.warnings, [], p.id);
   }
 });
+
+test('Alla kända låtar har ett giltigt slagmönster i rätt taktart', async () => {
+  const { SONGS, suggestedPattern, patternById } = await import('../js/progressions.js');
+  for (const p of SONGS) {
+    assert(p.strum, `${p.id} saknar mönster`);
+    const pat = patternById(p.strum);
+    assert(pat.id === p.strum && pat.meter === parsedProgression(p).meter, p.id);
+    assert(patternById(suggestedPattern(p, 1)).level === 1, `${p.id}: nybörjare ska få ett nivå 1-mönster`);
+  }
+});

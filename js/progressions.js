@@ -30,45 +30,45 @@ export const PROGRESSIONS = [
     sheet: 'takt: 3/4\nAm . . | Am . . | Dm . . | Am . . | E . . | E . . | Am . . | Am . .' },
 
   // ---- Kända låtar: bara ackordföljden (förenklad), ingen text. Låses upp när du kan ackorden. ----
-  { id: 'l-three-little-birds', song: true, title: 'Three Little Birds', artist: 'Bob Marley', group: 'Kända låtar', bpm: 74, style: 'rock',
+  { id: 'l-three-little-birds', song: true, strum: 'pop', title: 'Three Little Birds', artist: 'Bob Marley', group: 'Kända låtar', bpm: 74, style: 'rock',
     sheet: 'takt: 4/4\n[Refräng] A . . . | A . . . | D . . . | A . . .\nA . . . | A . . . | D . . . | A . . .\n[Vers] A . . . | E . . . | A . . . | D . . .\nA . . . | E . . . | D . . . | A . . .' },
-  { id: 'l-wild-thing', song: true, title: 'Wild Thing', artist: 'The Troggs', group: 'Kända låtar', bpm: 104, style: 'rock',
+  { id: 'l-wild-thing', song: true, strum: 'atton', title: 'Wild Thing', artist: 'The Troggs', group: 'Kända låtar', bpm: 104, style: 'rock',
     sheet: 'takt: 4/4\nA . D . | E . D . | A . D . | E . D .' },
-  { id: 'l-horse', song: true, title: 'A Horse with No Name', artist: 'America', group: 'Kända låtar', bpm: 122, style: 'folk',
+  { id: 'l-horse', song: true, strum: 'old-faithful', title: 'A Horse with No Name', artist: 'America', group: 'Kända låtar', bpm: 122, style: 'folk',
     sheet: 'takt: 4/4\nEm . . . | D . . . | Em . . . | D . . .' },
-  { id: 'l-heavens-door', song: true, title: "Knockin' on Heaven's Door", artist: 'Bob Dylan', group: 'Kända låtar', bpm: 68, style: 'ballad',
+  { id: 'l-heavens-door', song: true, strum: 'old-faithful', title: "Knockin' on Heaven's Door", artist: 'Bob Dylan', group: 'Kända låtar', bpm: 68, style: 'ballad',
     sheet: 'takt: 4/4\n[Vers] G . . . | D . . . | Am . . . | Am . . .\nG . . . | D . . . | C . . . | C . . .' },
-  { id: 'l-stand-by-me', song: true, title: 'Stand by Me', artist: 'Ben E. King', group: 'Kända låtar', bpm: 116, style: 'rock',
+  { id: 'l-stand-by-me', song: true, strum: 'pop', title: 'Stand by Me', artist: 'Ben E. King', group: 'Kända låtar', bpm: 116, style: 'rock',
     sheet: 'takt: 4/4\nG . . . | G . . . | Em . . . | Em . . .\nC . . . | D . . . | G . . . | G . . .' },
-  { id: 'l-bad-moon', song: true, title: 'Bad Moon Rising', artist: 'Creedence Clearwater Revival', group: 'Kända låtar', bpm: 108, style: 'rock',
+  { id: 'l-bad-moon', song: true, strum: 'pop', title: 'Bad Moon Rising', artist: 'Creedence Clearwater Revival', group: 'Kända låtar', bpm: 108, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] D . . . | A . G . | D . . . | D . . .\n[Refräng] G . . . | G . . . | D . . . | D . . .\nA . . . | G . . . | D . . . | D . . .' },
-  { id: 'l-brown-eyed', song: true, title: 'Brown Eyed Girl', artist: 'Van Morrison', group: 'Kända låtar', bpm: 148, style: 'rock',
+  { id: 'l-brown-eyed', song: true, strum: 'old-faithful', title: 'Brown Eyed Girl', artist: 'Van Morrison', group: 'Kända låtar', bpm: 148, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] G . . . | C . . . | G . . . | D . . .\n[Refräng] C . . . | D . . . | G . . . | Em . . .\nC . . . | D . . . | G . . . | D . . .' },
-  { id: 'l-sweet-home', song: true, title: 'Sweet Home Alabama', artist: 'Lynyrd Skynyrd', group: 'Kända låtar', bpm: 98, style: 'rock',
+  { id: 'l-sweet-home', song: true, strum: 'atton', title: 'Sweet Home Alabama', artist: 'Lynyrd Skynyrd', group: 'Kända låtar', bpm: 98, style: 'rock',
     sheet: 'takt: 4/4\nD . . . | C . G . | D . . . | C . G .' },
-  { id: 'l-twist-shout', song: true, title: 'Twist and Shout', artist: 'The Beatles', group: 'Kända låtar', bpm: 124, style: 'rock',
+  { id: 'l-twist-shout', song: true, strum: 'atton', title: 'Twist and Shout', artist: 'The Beatles', group: 'Kända låtar', bpm: 124, style: 'rock',
     sheet: 'takt: 4/4\nD . G . | A . . . | D . G . | A . . .' },
-  { id: 'l-zombie', song: true, title: 'Zombie', artist: 'The Cranberries', group: 'Kända låtar', bpm: 84, style: 'rock',
+  { id: 'l-zombie', song: true, strum: 'old-faithful', title: 'Zombie', artist: 'The Cranberries', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nEm . . . | C . . . | G . . . | D . . .' },
-  { id: 'l-riptide', song: true, title: 'Riptide', artist: 'Vance Joy', group: 'Kända låtar', bpm: 102, style: 'folk',
+  { id: 'l-riptide', song: true, strum: 'old-faithful', title: 'Riptide', artist: 'Vance Joy', group: 'Kända låtar', bpm: 102, style: 'folk',
     sheet: 'takt: 4/4\nAm . . . | G . . . | C . . . | C . . .' },
-  { id: 'l-wish-you', song: true, title: 'Wish You Were Here (vers)', artist: 'Pink Floyd', group: 'Kända låtar', bpm: 60, style: 'ballad',
+  { id: 'l-wish-you', song: true, strum: 'folk', title: 'Wish You Were Here (vers)', artist: 'Pink Floyd', group: 'Kända låtar', bpm: 60, style: 'ballad',
     sheet: 'takt: 4/4\nC . . . | D . . . | Am . . . | G . . .\nD . . . | C . . . | Am . . . | G . . .' },
-  { id: 'l-jet-plane', song: true, title: 'Leaving on a Jet Plane', artist: 'John Denver', group: 'Kända låtar', bpm: 96, style: 'folk',
+  { id: 'l-jet-plane', song: true, strum: 'folk', title: 'Leaving on a Jet Plane', artist: 'John Denver', group: 'Kända låtar', bpm: 96, style: 'folk',
     sheet: 'takt: 4/4\n[Vers] G . . . | C . . . | G . . . | C . . .\nG . . . | C . . . | D . . . | D . . .\n[Refräng] G . . . | C . . . | G . . . | C . . .\nG . . . | Em . . . | D . . . | D . . .' },
-  { id: 'l-hey-joe', song: true, title: 'Hey Joe', artist: 'Jimi Hendrix', group: 'Kända låtar', bpm: 84, style: 'rock',
+  { id: 'l-hey-joe', song: true, strum: 'pop', title: 'Hey Joe', artist: 'Jimi Hendrix', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nC . G . | D . A . | E . . . | E . . .' },
-  { id: 'l-hound-dog', song: true, title: 'Hound Dog (12-takters blues)', artist: 'Elvis Presley', group: 'Kända låtar', bpm: 86, style: 'shuffle',
+  { id: 'l-hound-dog', song: true, strum: 'shuffle', title: 'Hound Dog (12-takters blues)', artist: 'Elvis Presley', group: 'Kända låtar', bpm: 86, style: 'shuffle',
     sheet: 'takt: 4/4\nA7 . . . | A7 . . . | A7 . . . | A7 . . .\nD7 . . . | D7 . . . | A7 . . . | A7 . . .\nE7 . . . | D7 . . . | A7 . . . | E7 . . .' },
-  { id: 'l-let-it-be', song: true, title: 'Let It Be', artist: 'The Beatles', group: 'Kända låtar', bpm: 72, style: 'ballad',
+  { id: 'l-let-it-be', song: true, strum: 'pop', title: 'Let It Be', artist: 'The Beatles', group: 'Kända låtar', bpm: 72, style: 'ballad',
     sheet: 'takt: 4/4\n[Vers] C . . . | G . . . | Am . . . | F . . .\nC . . . | G . . . | F . . . | C . . .' },
-  { id: 'l-la-bamba', song: true, title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
+  { id: 'l-la-bamba', song: true, strum: 'old-faithful', title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
     sheet: 'takt: 4/4\nC . F . | G . . . | C . F . | G . . .' },
-  { id: 'l-wonderwall-easy', song: true, title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+  { id: 'l-wonderwall-easy', song: true, strum: 'old-faithful', title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] Em . . . | G . . . | D . . . | A . . .' },
-  { id: 'l-wonderwall', song: true, title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+  { id: 'l-wonderwall', song: true, strum: 'old-faithful', title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] Em7 . . . | G . . . | Dsus4 . . . | A7sus4 . . .' },
-  { id: 'l-free-fallin', song: true, title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
+  { id: 'l-free-fallin', song: true, strum: 'atton', title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
 ];
 
@@ -109,3 +109,11 @@ export const STRUM_PATTERNS = [
   { id: 'shuffle', name: 'Shuffle (svängt)', meter: '4/4', pattern: 'DUDUDUDU', swing: true, level: 3, start: 70 },
 ];
 export function patternById(id) { return STRUM_PATTERNS.find((p) => p.id === id) || STRUM_PATTERNS[0]; }
+
+/** Föreslaget mönster för en följd, anpassat till vad man klarar: för svåra mönster ersätts med fyra nedslag. */
+export function suggestedPattern(p, maxLevel = 3) {
+  const meter = parsedProgression(p).meter;
+  const want = p.strum ? patternById(p.strum) : null;
+  if (want && want.meter === meter && want.level <= maxLevel) return want.id;
+  return STRUM_PATTERNS.find((x) => x.meter === meter && x.level === 1)?.id || (meter === '3/4' ? 'vals' : 'fyra-ned');
+}

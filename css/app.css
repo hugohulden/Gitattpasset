@@ -395,3 +395,8 @@ textarea { font-family: var(--mono); font-size: .95rem; line-height: 1.5; resize
 .song-link.locked b { color: var(--muted); }
 .song-link .missing { color: var(--accent); font-weight: 600; }
 .song-teaser { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); }
+
+.strum-help { margin-top: 8px; font-size: .95rem; }
+.strum-help summary { justify-content: center; color: var(--accent); }
+.strum-help ul { margin: 6px 0 0; padding-left: 1.2em; }
+.strum-help li { margin: 4px 0; }

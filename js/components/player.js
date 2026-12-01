@@ -30,7 +30,7 @@ export function createPlayer(o = {}) {
     pairBars: o.pairBars || 2,
     beatsPerChord: o.beatsPerChord || '',
     pattern: o.pattern === undefined ? 'fyra-ned' : o.pattern,
-    hearStrum: false,
+    hearStrum: !!o.hearStrum,
     click: o.mode === 'metronome' || o.click === true,
     mutes: { drums: false, bass: false, chords: false, ...(o.mutes || {}) },
     showDiagram: o.showDiagram ?? true,
@@ -54,6 +54,14 @@ export function createPlayer(o = {}) {
   const sectionEl = h('div', { class: 'section-name' });
   const beatDots = h('div', { class: 'beat-dots', 'aria-hidden': 'true' });
   const strumRow = h('div', { class: 'strum-row', 'aria-label': 'Slagmönster' });
+  const strumHelp = h('details', { class: 'strum-help' },
+    h('summary', {}, 'Så slår du'),
+    h('ul', {},
+      h('li', {}, h('b', {}, '↓ nedslag: '), 'dra handen nedåt över strängarna, från den tjocka mot den tunna.'),
+      h('li', {}, h('b', {}, '↑ uppslag: '), 'dra handen uppåt. Det räcker att träffa de 3–4 tunnaste strängarna, lite lättare.'),
+      h('li', {}, h('b', {}, '· paus: '), 'handen rör sig ändå, men missar strängarna – lyft den en aning.'),
+      h('li', {}, 'Handen pendlar hela tiden ner–upp–ner–upp i jämn takt, som en metronom: ner på siffrorna (1 2 3 4), upp på "o" (och). Mönstret bestäms bara av när du träffar.'),
+      h('li', {}, 'Slå från handleden, inte från armbågen, och håll plektrumet löst. Börja långsamt och slå på "Hör slagmönstret" för att höra hur det ska låta.')));
   const playBtn = h('button', { class: 'btn primary big play-btn', type: 'button', onclick: () => (playing ? stop() : start()) }, '▶ Spela');
   const bpmOut = h('output', { class: 'bpm-value' }, String(st.bpm));
   const bpmCtl = h('div', { class: 'stepper', role: 'group', 'aria-label': 'Tempo' },
@@ -67,7 +75,7 @@ export function createPlayer(o = {}) {
       h('div', { class: 'chord-now-wrap' }, h('div', { class: 'label' }, 'Nu'), nowName, nowDiagram),
       h('div', { class: 'chord-next-wrap' }, h('div', { class: 'label' }, 'Nästa'), nextName, nextIn)),
     h('div', { class: 'change-bar', role: 'presentation' }, barFill),
-    beatDots, strumRow);
+    beatDots, strumRow, strumHelp);
 
   const controls = h('div', { class: 'player-controls' }, playBtn, bpmCtl);
   const settingsEl = h('details', { class: 'player-settings', open: o.settingsOpen ?? false }, h('summary', {}, 'Inställningar'));
@@ -159,6 +167,7 @@ export function createPlayer(o = {}) {
   function renderStrum() {
     const p = st.pattern ? patternById(st.pattern) : null;
     strumRow.hidden = !p;
+    strumHelp.hidden = !p;
     if (!p) return;
     strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}` },
       h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'),
