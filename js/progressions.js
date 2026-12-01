@@ -64,9 +64,9 @@ export const PROGRESSIONS = [
     sheet: 'takt: 4/4\n[Vers] C . . . | G . . . | Am . . . | F . . .\nC . . . | G . . . | F . . . | C . . .' },
   { id: 'l-la-bamba', song: true, strum: 'old-faithful', title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
     sheet: 'takt: 4/4\nC . F . | G . . . | C . F . | G . . .' },
-  { id: 'l-wonderwall-easy', song: true, strum: 'old-faithful', title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+  { id: 'l-wonderwall-easy', song: true, strum: 'wonderwall', title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] Em . . . | G . . . | D . . . | A . . .' },
-  { id: 'l-wonderwall', song: true, strum: 'old-faithful', title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+  { id: 'l-wonderwall', song: true, strum: 'wonderwall', title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
     sheet: 'takt: 4/4\n[Vers] Em7 . . . | G . . . | Dsus4 . . . | A7sus4 . . .' },
   { id: 'l-free-fallin', song: true, strum: 'atton', title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
@@ -106,6 +106,8 @@ export const STRUM_PATTERNS = [
   { id: 'pop', name: 'Popmönster', meter: '4/4', pattern: 'D-D-DUDU', level: 2, start: 64 },
   { id: 'folk', name: 'Visa / folk', meter: '4/4', pattern: 'D-DUD-DU', level: 3, start: 64 },
   { id: 'vals', name: 'Vals', meter: '3/4', pattern: 'D-DUDU', level: 2, start: 80 },
+  // Sextondelar (sub: 4): fyra tecken per taktslag – 1 e o a.
+  { id: 'wonderwall', name: 'Wonderwall (sextondelar)', meter: '4/4', sub: 4, pattern: 'D-D-DUDUD-D---DU', level: 3, start: 70 },
   { id: 'shuffle', name: 'Shuffle (svängt)', meter: '4/4', pattern: 'DUDUDUDU', swing: true, level: 3, start: 70 },
 ];
 export function patternById(id) { return STRUM_PATTERNS.find((p) => p.id === id) || STRUM_PATTERNS[0]; }

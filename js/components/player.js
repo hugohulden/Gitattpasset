@@ -30,6 +30,7 @@ export function createPlayer(o = {}) {
     pairBars: o.pairBars || 2,
     beatsPerChord: o.beatsPerChord || '',
     pattern: o.pattern === undefined ? 'fyra-ned' : o.pattern,
+    custom: null, // eget mönster { pattern, sub, meter }
     hearStrum: !!o.hearStrum,
     click: o.mode === 'metronome' || o.click === true,
     mutes: { drums: false, bass: false, chords: false, ...(o.mutes || {}) },
@@ -37,6 +38,13 @@ export function createPlayer(o = {}) {
   };
   const band = new Band();
   Object.assign(band.mute, st.mutes);
+  const patternKey = o.patternKey || st.progressionId || (st.pair ? 'byten' : 'egen');
+  const savedCustom = getState().customStrum?.[patternKey];
+  if (savedCustom) { st.custom = savedCustom; st.pattern = 'custom'; }
+  /** Aktuellt mönster (eget eller förinlagt). sub = slag per taktslag (2 = åttondelar, 4 = sextondelar). */
+  const curPattern = () => (st.pattern === 'custom' && st.custom ? { id: 'custom', name: 'Eget mönster', ...st.custom } : st.pattern ? patternById(st.pattern) : null);
+  const subOf = (p) => p.sub || 2;
+  let editing = false;
   let transport = null;
   let timeline = null;
   let sheet = null;
@@ -110,8 +118,12 @@ export function createPlayer(o = {}) {
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Slag per ackord'),
         select(BEAT_OPTIONS, st.beatsPerChord, (v) => { st.beatsPerChord = v; rebuild(); })),
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Slagmönster'),
-        select([['', 'Inget'], ...STRUM_PATTERNS.filter((p) => p.meter === (sheet?.meter || '4/4')).map((p) => [p.id, `${p.name}  ${pretty(p.pattern)}`])],
-          st.pattern || '', (v) => { st.pattern = v || null; renderStrum(); }))));
+        select([['', 'Inget'], ...STRUM_PATTERNS.filter((p) => p.meter === (sheet?.meter || '4/4')).map((p) => [p.id, `${p.name}  ${pretty(p.pattern)}`]),
+          ...(st.custom ? [['custom', `Eget mönster  ${pretty(st.custom.pattern)}`]] : [])],
+          st.pattern || '', (v) => { st.pattern = v || null; renderStrum(); renderSettings(); }))));
+    rows.push(h('div', { class: 'row wrap' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { editing = !editing; renderSettings(); } }, editing ? 'Stäng mönsterredigeraren' : '✏️ Ändra slagmönstret')));
+    if (editing) rows.push(patternEditor());
     rows.push(h('div', { class: 'row' },
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'Läge'),
         select([['band', 'Med komp (trummor, bas, ackord)'], ['metronome', 'Bara metronom']], st.mode, (v) => {
@@ -135,6 +147,51 @@ export function createPlayer(o = {}) {
     settingsEl.append(...rows);
   }
 
+  /** Redigerare: tryck på en ruta för att växla · → ↓ → ↑. */
+  function patternEditor() {
+    const base = curPattern() || patternById('fyra-ned');
+    const meterBeats = METERS[sheet?.meter || '4/4']?.beatsPerBar || 4;
+    let sub = subOf(base);
+    let cells = [...base.pattern];
+    const grid = h('div', { class: 'strum-row edit' });
+    const draw = () => {
+      grid.classList.toggle('sixteenths', sub === 4);
+      grid.replaceChildren(...cells.map((c, i) => h('button', { type: 'button', class: `strum ${c === '-' ? 'rest' : ''}`, 'aria-label': `Slag ${i + 1}: ${c === 'D' ? 'ned' : c === 'U' ? 'upp' : 'paus'}`,
+        onclick: () => { cells[i] = c === '-' ? 'D' : c === 'D' ? 'U' : '-'; draw(); } },
+        h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'), h('small', {}, slotLabel(i, sub)))));
+    };
+    const resize = (newSub) => {
+      const n = meterBeats * newSub;
+      const old = cells; const oldSub = sub;
+      cells = Array.from({ length: n }, (_, i) => { const pos = (i / newSub) * oldSub; return Number.isInteger(pos) ? (old[pos] || '-') : '-'; });
+      sub = newSub; draw();
+    };
+    draw();
+    return h('div', { class: 'card pattern-editor' },
+      h('p', { class: 'hint' }, 'Tryck på en ruta för att växla mellan paus (·), nedslag (↓) och uppslag (↑).'),
+      h('div', { class: 'segmented' },
+        h('button', { class: 'btn', type: 'button', onclick: () => resize(2) }, 'Åttondelar (1 o 2 o)'),
+        h('button', { class: 'btn', type: 'button', onclick: () => resize(4) }, 'Sextondelar (1 e o a)')),
+      grid,
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => {
+          st.custom = { pattern: cells.join(''), sub, meter: sheet?.meter || '4/4' };
+          st.pattern = 'custom'; editing = false;
+          update((s) => { s.customStrum = { ...(s.customStrum || {}), [patternKey]: st.custom }; });
+          renderStrum(); renderSettings(); toast('Mönstret sparat.');
+        } }, 'Spara mönstret'),
+        st.custom ? h('button', { class: 'btn danger-ghost', type: 'button', onclick: () => {
+          st.custom = null; st.pattern = o.pattern || 'fyra-ned'; editing = false;
+          update((s) => { if (s.customStrum) delete s.customStrum[patternKey]; });
+          renderStrum(); renderSettings();
+        } }, 'Ta bort eget mönster') : null));
+  }
+
+  function slotLabel(i, sub) {
+    if (i % sub === 0) return String(i / sub + 1);
+    return sub === 4 ? ['', 'e', 'o', 'a'][i % 4] : 'o';
+  }
+
   function pretty(p) { return p.replace(/D/g, '↓').replace(/U/g, '↑').replace(/-/g, '·'); }
 
   /** Bygg tidslinjen. Returnerar felmeddelande eller ''. */
@@ -152,7 +209,7 @@ export function createPlayer(o = {}) {
     timeline = progressionTimeline(sheet, st.beatsPerChord ? +st.beatsPerChord : null);
     countIn = METERS[meter].beatsPerBar;
     if (transport) transport.beatsPerBar = countIn;
-    if (st.pattern && patternById(st.pattern).meter !== meter) {
+    if (st.pattern && curPattern().meter !== meter) {
       st.pattern = STRUM_PATTERNS.find((p) => p.meter === meter)?.id || null;
     }
     renderDots(); renderStrum();
@@ -165,13 +222,15 @@ export function createPlayer(o = {}) {
     beatDots.replaceChildren(...Array.from({ length: countIn }, (_, i) => h('span', { class: `dot${i === 0 ? ' accent' : ''}` })));
   }
   function renderStrum() {
-    const p = st.pattern ? patternById(st.pattern) : null;
+    const p = curPattern();
     strumRow.hidden = !p;
     strumHelp.hidden = !p;
+    lastStrum = -2;
     if (!p) return;
+    strumRow.classList.toggle('sixteenths', subOf(p) === 4);
     strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}` },
       h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'),
-      h('small', {}, i % 2 === 0 ? String(i / 2 + 1) : 'o'))));
+      h('small', {}, slotLabel(i, subOf(p))))));
   }
 
   function itemAt(beat) {
@@ -203,9 +262,11 @@ export function createPlayer(o = {}) {
       click(time, { sound: getState().settings.clickSound, level: acc[info.beatInBar] ?? 0, gain: st.mode === 'band' ? 0.7 : 1 });
     }
     if (st.mode === 'band' && chord) band.schedule(info, time, chord);
-    if (st.hearStrum && st.pattern && info.stepInBeat % 2 === 0) {
-      const p = patternById(st.pattern);
-      const i = Math.floor(info.stepInBar / 2) % p.pattern.length;
+    const sp = st.hearStrum ? curPattern() : null;
+    const per = sp ? 4 / subOf(sp) : 0;
+    if (sp && info.stepInBeat % per === 0) {
+      const p = sp;
+      const i = Math.floor(info.stepInBar / per) % p.pattern.length;
       const c = p.pattern[i];
       let t = time;
       if (p.swing && info.stepInBeat === 2) t += info.stepDur * 4 * (2 / 3 - 1 / 2);
@@ -257,10 +318,11 @@ export function createPlayer(o = {}) {
       [...beatDots.children].forEach((d, i) => d.classList.toggle('on', i === dot));
       lastDot = dot;
     }
-    if (st.pattern) {
-      const eighths = patternById(st.pattern).pattern.length;
-      const sIdx = beat < countIn ? -1 : (Math.floor(beat) % countIn) * 2 + (beat % 1 >= 0.5 ? 1 : 0);
-      const si = sIdx % eighths;
+    const cp = curPattern();
+    if (cp) {
+      const sub = subOf(cp);
+      const sIdx = beat < countIn ? -1 : (Math.floor(beat) % countIn) * sub + Math.floor((beat % 1) * sub);
+      const si = sIdx < 0 ? -1 : sIdx % cp.pattern.length;
       if (si !== lastStrum) { [...strumRow.children].forEach((d, i) => d.classList.toggle('on', i === si)); lastStrum = si; }
     }
   }

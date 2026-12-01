@@ -66,3 +66,12 @@ test('Alla kända låtar har ett giltigt slagmönster i rätt taktart', async ()
     assert(patternById(suggestedPattern(p, 1)).level === 1, `${p.id}: nybörjare ska få ett nivå 1-mönster`);
   }
 });
+
+test('Slagmönstren har rätt längd för taktart och upplösning', async () => {
+  const { STRUM_PATTERNS } = await import('../js/progressions.js');
+  for (const p of STRUM_PATTERNS) {
+    const beats = +p.meter.split('/')[0];
+    assert(p.pattern.length === beats * (p.sub || 2), `${p.id}: ${p.pattern.length}`);
+    assert(/^[DU-]+$/.test(p.pattern), p.id);
+  }
+});
