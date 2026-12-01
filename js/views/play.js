@@ -168,6 +168,7 @@ export function knownSongView(root, id) {
   root.replaceChildren(h('section', { class: 'view' },
     h('a', { class: 'btn', href: '#/spela/kanda' }, '← Kända låtar'),
     h('h1', {}, p.title), h('p', { class: 'hint' }, `${p.artist} · förenklad ackordföljd · originaltempo ca ${p.bpm} BPM – sänk gärna tempot i början.`),
+    p.id.startsWith('l-wonderwall') ? h('p', { class: 'hint' }, 'Originalet spelas med capo på band 2. Utan capo låter det ett helt tonsteg lägre – sätt capo på band 2 om du spelar med inspelningen. G tas här med ring- och lillfinger på band 3 (320033).') : null,
     missing.length ? h('div', { class: 'banner warn' }, `Den här låten använder ${missing.join(', ')} som du inte övat än. Du kan prova ändå!`) : null,
     player.el,
     h('div', { class: 'card note' }, h('h3', {}, 'Spela med originalet'),

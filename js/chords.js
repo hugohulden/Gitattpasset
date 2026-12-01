@@ -11,7 +11,7 @@ export const LEVELS = [
   { n: 3, title: 'Nivå 3', desc: 'G och C' },
   { n: 4, title: 'Nivå 4', desc: 'Septimackord' },
   { n: 5, title: 'Nivå 5', desc: 'Fmaj7 och F' },
-  { n: 6, title: 'Nivå 6', desc: 'Sus-ackord, power chords och Bm' },
+  { n: 6, title: 'Nivå 6', desc: 'Sus-ackord, power chords, Bm, Em7 och A7sus4' },
 ];
 
 export const CHORDS = [
@@ -65,6 +65,10 @@ export const CHORDS = [
     tips: 'Flyttbar power chord. Samma form fungerar på alla band – band 5 ger A5, band 7 ger B5.' },
   { id: 'Bm', name: 'Bm', level: 6, frets: [-1, 2, 4, 4, 3, 2], fingers: [0, 1, 3, 4, 2, 1], barre: { fret: 2, from: 1, to: 5, finger: 1 },
     tips: 'Barré på band 2 från A-strängen. Börja med en förenklad variant (xx4432) om den känns för svår.' },
+  { id: 'Em7', name: 'Em7', level: 6, frets: [0, 2, 2, 0, 3, 3], fingers: [0, 1, 2, 0, 3, 4],
+    tips: 'Wonderwall-varianten: ring- och lillfinger ligger kvar på band 3 (B och hög e) genom hela låten – de är ditt "ankare". Låt G-strängen klinga öppen.' },
+  { id: 'A7sus4', name: 'A7sus4', level: 6, frets: [-1, 0, 2, 0, 3, 3], fingers: [0, 0, 2, 0, 3, 4],
+    tips: 'Som Em7-greppet men långfingret flyttat till D-strängen och låga E dämpad. Ring- och lillfinger står still på band 3.' },
 ];
 
 export const CHORD_ORDER = CHORDS.map((c) => c.id);
@@ -85,6 +89,7 @@ export const PAIRS = [
   ['Fmaj7', 'C'], ['Fmaj7', 'Am'], ['F', 'C'], ['F', 'G'], ['F', 'Dm'], ['Fbarre', 'C'],
   ['Asus2', 'A'], ['Asus4', 'A'], ['Dsus2', 'D'], ['Dsus4', 'D'], ['E5', 'A5'], ['G5', 'A5'],
   ['Bm', 'G'], ['Bm', 'D'], ['Bm', 'A'], ['Bm', 'Em'],
+  ['Em7', 'G'], ['Dsus4', 'A7sus4'], ['A7sus4', 'Em7'],
 ];
 export function pairKey(a, b) { return `${a}|${b}`; }
 export function pairLabel(key) {

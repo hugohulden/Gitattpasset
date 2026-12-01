@@ -64,6 +64,10 @@ export const PROGRESSIONS = [
     sheet: 'takt: 4/4\n[Vers] C . . . | G . . . | Am . . . | F . . .\nC . . . | G . . . | F . . . | C . . .' },
   { id: 'l-la-bamba', song: true, title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
     sheet: 'takt: 4/4\nC . F . | G . . . | C . F . | G . . .' },
+  { id: 'l-wonderwall-easy', song: true, title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+    sheet: 'takt: 4/4\n[Vers] Em . . . | G . . . | D . . . | A . . .' },
+  { id: 'l-wonderwall', song: true, title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'rock',
+    sheet: 'takt: 4/4\n[Vers] Em7 . . . | G . . . | Dsus4 . . . | A7sus4 . . .' },
   { id: 'l-free-fallin', song: true, title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
 ];
