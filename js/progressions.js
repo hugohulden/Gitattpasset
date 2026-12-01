@@ -28,7 +28,47 @@ export const PROGRESSIONS = [
     sheet: 'takt: 3/4\nG . . | G . . | C . . | G . . | D . . | D . . | G . . | G . .' },
   { id: 'vals-am', title: 'Vals i Am (Am – Dm – E)', group: 'Vals', bpm: 108, style: 'vals',
     sheet: 'takt: 3/4\nAm . . | Am . . | Dm . . | Am . . | E . . | E . . | Am . . | Am . .' },
+
+  // ---- Kända låtar: bara ackordföljden (förenklad), ingen text. Låses upp när du kan ackorden. ----
+  { id: 'l-three-little-birds', song: true, title: 'Three Little Birds', artist: 'Bob Marley', group: 'Kända låtar', bpm: 74, style: 'rock',
+    sheet: 'takt: 4/4\n[Refräng] A . . . | A . . . | D . . . | A . . .\nA . . . | A . . . | D . . . | A . . .\n[Vers] A . . . | E . . . | A . . . | D . . .\nA . . . | E . . . | D . . . | A . . .' },
+  { id: 'l-wild-thing', song: true, title: 'Wild Thing', artist: 'The Troggs', group: 'Kända låtar', bpm: 104, style: 'rock',
+    sheet: 'takt: 4/4\nA . D . | E . D . | A . D . | E . D .' },
+  { id: 'l-horse', song: true, title: 'A Horse with No Name', artist: 'America', group: 'Kända låtar', bpm: 122, style: 'folk',
+    sheet: 'takt: 4/4\nEm . . . | D . . . | Em . . . | D . . .' },
+  { id: 'l-heavens-door', song: true, title: "Knockin' on Heaven's Door", artist: 'Bob Dylan', group: 'Kända låtar', bpm: 68, style: 'ballad',
+    sheet: 'takt: 4/4\n[Vers] G . . . | D . . . | Am . . . | Am . . .\nG . . . | D . . . | C . . . | C . . .' },
+  { id: 'l-stand-by-me', song: true, title: 'Stand by Me', artist: 'Ben E. King', group: 'Kända låtar', bpm: 116, style: 'rock',
+    sheet: 'takt: 4/4\nG . . . | G . . . | Em . . . | Em . . .\nC . . . | D . . . | G . . . | G . . .' },
+  { id: 'l-bad-moon', song: true, title: 'Bad Moon Rising', artist: 'Creedence Clearwater Revival', group: 'Kända låtar', bpm: 108, style: 'rock',
+    sheet: 'takt: 4/4\n[Vers] D . . . | A . G . | D . . . | D . . .\n[Refräng] G . . . | G . . . | D . . . | D . . .\nA . . . | G . . . | D . . . | D . . .' },
+  { id: 'l-brown-eyed', song: true, title: 'Brown Eyed Girl', artist: 'Van Morrison', group: 'Kända låtar', bpm: 148, style: 'rock',
+    sheet: 'takt: 4/4\n[Vers] G . . . | C . . . | G . . . | D . . .\n[Refräng] C . . . | D . . . | G . . . | Em . . .\nC . . . | D . . . | G . . . | D . . .' },
+  { id: 'l-sweet-home', song: true, title: 'Sweet Home Alabama', artist: 'Lynyrd Skynyrd', group: 'Kända låtar', bpm: 98, style: 'rock',
+    sheet: 'takt: 4/4\nD . . . | C . G . | D . . . | C . G .' },
+  { id: 'l-twist-shout', song: true, title: 'Twist and Shout', artist: 'The Beatles', group: 'Kända låtar', bpm: 124, style: 'rock',
+    sheet: 'takt: 4/4\nD . G . | A . . . | D . G . | A . . .' },
+  { id: 'l-zombie', song: true, title: 'Zombie', artist: 'The Cranberries', group: 'Kända låtar', bpm: 84, style: 'rock',
+    sheet: 'takt: 4/4\nEm . . . | C . . . | G . . . | D . . .' },
+  { id: 'l-riptide', song: true, title: 'Riptide', artist: 'Vance Joy', group: 'Kända låtar', bpm: 102, style: 'folk',
+    sheet: 'takt: 4/4\nAm . . . | G . . . | C . . . | C . . .' },
+  { id: 'l-wish-you', song: true, title: 'Wish You Were Here (vers)', artist: 'Pink Floyd', group: 'Kända låtar', bpm: 60, style: 'ballad',
+    sheet: 'takt: 4/4\nC . . . | D . . . | Am . . . | G . . .\nD . . . | C . . . | Am . . . | G . . .' },
+  { id: 'l-jet-plane', song: true, title: 'Leaving on a Jet Plane', artist: 'John Denver', group: 'Kända låtar', bpm: 96, style: 'folk',
+    sheet: 'takt: 4/4\n[Vers] G . . . | C . . . | G . . . | C . . .\nG . . . | C . . . | D . . . | D . . .\n[Refräng] G . . . | C . . . | G . . . | C . . .\nG . . . | Em . . . | D . . . | D . . .' },
+  { id: 'l-hey-joe', song: true, title: 'Hey Joe', artist: 'Jimi Hendrix', group: 'Kända låtar', bpm: 84, style: 'rock',
+    sheet: 'takt: 4/4\nC . G . | D . A . | E . . . | E . . .' },
+  { id: 'l-hound-dog', song: true, title: 'Hound Dog (12-takters blues)', artist: 'Elvis Presley', group: 'Kända låtar', bpm: 86, style: 'shuffle',
+    sheet: 'takt: 4/4\nA7 . . . | A7 . . . | A7 . . . | A7 . . .\nD7 . . . | D7 . . . | A7 . . . | A7 . . .\nE7 . . . | D7 . . . | A7 . . . | E7 . . .' },
+  { id: 'l-let-it-be', song: true, title: 'Let It Be', artist: 'The Beatles', group: 'Kända låtar', bpm: 72, style: 'ballad',
+    sheet: 'takt: 4/4\n[Vers] C . . . | G . . . | Am . . . | F . . .\nC . . . | G . . . | F . . . | C . . .' },
+  { id: 'l-la-bamba', song: true, title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
+    sheet: 'takt: 4/4\nC . F . | G . . . | C . F . | G . . .' },
+  { id: 'l-free-fallin', song: true, title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
+    sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
 ];
+
+export const SONGS = PROGRESSIONS.filter((p) => p.song);
 
 const cache = new Map();
 export function parsedProgression(p) {

@@ -4,7 +4,7 @@ import { load, getState } from './storage.js';
 import { onStatus, resume, setVolume } from './audio/engine.js';
 import { homeView } from './views/home.js';
 import { passView } from './views/pass.js';
-import { playHubView, metronomeView, progressionView, backingView, changesView } from './views/play.js';
+import { playHubView, metronomeView, progressionView, backingView, changesView, knownSongsView, knownSongView } from './views/play.js';
 import { songListView, songEditView, songPlayView } from './views/songs.js';
 import { chordLibraryView, chordDetailView } from './views/chordsView.js';
 import { tunerView } from './views/tunerView.js';
@@ -24,8 +24,10 @@ const ROUTES = [
   [/^\/spela\/foljd$/, () => progressionView, 'spela'],
   [/^\/spela\/komp$/, () => backingView, 'spela'],
   [/^\/spela\/byten$/, () => changesView, 'spela'],
+  [/^\/spela\/kanda$/, () => knownSongsView, 'spela'],
+  [/^\/spela\/kanda\/([\w-]+)$/, (m) => (root) => knownSongView(root, m[1]), 'spela'],
   [/^\/spela\/latar$/, () => songListView, 'spela'],
-  [/^\/spela\/latar\/ny$/, () => (root) => songEditView(root, null), 'spela'],
+  [/^\/spela\/latar\/ny$/, () => (root, params) => songEditView(root, null, params), 'spela'],
   [/^\/spela\/latar\/([\w-]+)\/redigera$/, (m) => (root) => songEditView(root, m[1]), 'spela'],
   [/^\/spela\/latar\/([\w-]+)$/, (m) => (root) => songPlayView(root, m[1]), 'spela'],
   [/^\/ackord$/, () => chordLibraryView, 'ackord'],

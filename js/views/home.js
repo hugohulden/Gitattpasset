@@ -3,7 +3,8 @@ import { h } from '../ui/dom.js';
 import { getState } from '../storage.js';
 import { unlock } from '../audio/engine.js';
 import { streak, doneToday, totalMinutes } from '../stats.js';
-import { activeChords, nextLockedChord, gatePairs, pairScore, isMaintenance } from '../session.js';
+import { activeChords, nextLockedChord, gatePairs, pairScore, isMaintenance, missingChords } from '../session.js';
+import { SONGS } from '../progressions.js';
 import { displayName, pairLabel, chordById } from '../chords.js';
 import { interleavingNote } from './pass.js';
 
@@ -51,6 +52,9 @@ export function homeView(root) {
             h('b', {}, isMaintenance(s, k) ? '✓' : `${v}`));
         })),
       ] : h('p', {}, 'Du har låst upp alla ackord i appen! 🎸')),
+    h('a', { class: 'card song-teaser', href: '#/spela/kanda' },
+      h('b', {}, `⭐ ${SONGS.filter((p) => !missingChords(s, p).length).length} kända låtar du kan spela`),
+      h('small', { class: 'hint' }, (() => { const n = SONGS.find((p) => missingChords(s, p).length === 1); return n ? `Nästa: ${n.title} – lär dig ${missingChords(s, n)[0]}` : 'Se alla låtar'; })())),
     h('nav', { class: 'quick-links', 'aria-label': 'Genvägar' },
       h('a', { class: 'tile', href: '#/spela/metronom' }, h('span', { 'aria-hidden': 'true' }, '⏲️'), 'Metronom'),
       h('a', { class: 'tile', href: '#/spela/komp' }, h('span', { 'aria-hidden': 'true' }, '🥁'), 'Kompspår'),

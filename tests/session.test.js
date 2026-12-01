@@ -101,3 +101,15 @@ test('Blockmotorn: paus, +30 s och hoppa över', () => {
   r.skip();
   assert(r.done && r.blocks[1].skipped);
 });
+
+test('Kända låtar låses upp i takt med ackorden', async () => {
+  const { SONGS } = await import('../js/progressions.js');
+  const s = stateWith([]);
+  const ready = () => SONGS.filter((p) => !S.missingChords(s, p).length).map((p) => p.id);
+  assert(ready().includes('l-three-little-birds') && ready().includes('l-wild-thing'), JSON.stringify(ready()));
+  assert(!ready().includes('l-heavens-door'));
+  for (const id of ['Am', 'Em', 'Dm', 'G']) S.unlockChord(s, id);
+  assertEq(S.missingChords(s, SONGS.find((p) => p.id === 'l-heavens-door')), ['C']);
+  S.unlockChord(s, 'C');
+  assert(S.songsUnlockedBy(s, 'C').some((p) => p.id === 'l-heavens-door'));
+});

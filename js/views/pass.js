@@ -3,7 +3,7 @@ import { h, fmtTime, fmtMinutes, toast } from '../ui/dom.js';
 import { getState, update, dateKey, addPracticeSeconds, uid } from '../storage.js';
 import {
   buildPlan, planSeconds, BLOCK_INFO, SessionClock, BlockRunner, recordRhythm, applyFeeling,
-  previousOmc, checkUnlock, unlockChord, activePairs, pairScore,
+  previousOmc, checkUnlock, unlockChord, activePairs, pairScore, songsUnlockedBy,
 } from '../session.js';
 import { unlock, getContext, signal } from '../audio/engine.js';
 import { keepAwake } from '../wakelock.js';
@@ -319,7 +319,8 @@ export function passView(root, params) {
         h('div', { class: 'stat' }, h('b', {}, String(Math.round(record.practicedSec / 60))), h('small', {}, 'minuter idag')),
         h('div', { class: 'stat' }, h('b', {}, String(streak(s))), h('small', {}, 'dagar i rad')),
         prevSession ? h('div', { class: 'stat' }, h('b', {}, String(Math.round((prevSession.practicedSec || 0) / 60))), h('small', {}, 'min förra gången')) : null),
-      unlocked ? h('div', { class: 'card unlock' }, h('h3', {}, `🔓 Nytt ackord: ${displayName(unlocked)}`), h('p', {}, 'Alla par på din nivå har nått 30 byten per minut. Det nya ackordet kommer med i morgondagens pass.'), h('a', { class: 'btn', href: `#/ackord/${encodeURIComponent(unlocked)}` }, 'Titta på ackordet')) : null,
+      unlocked ? h('div', { class: 'card unlock' }, h('h3', {}, `🔓 Nytt ackord: ${displayName(unlocked)}`), h('p', {}, 'Alla par på din nivå har nått 30 byten per minut. Det nya ackordet kommer med i morgondagens pass.'),
+        songsUnlockedBy(s, unlocked).length ? h('p', {}, `⭐ Nya låtar du kan spela: ${songsUnlockedBy(s, unlocked).map((p) => p.title).join(', ')}`) : null, h('a', { class: 'btn', href: `#/ackord/${encodeURIComponent(unlocked)}` }, 'Titta på ackordet')) : null,
       record.omc.length ? h('div', { class: 'card' }, h('h3', {}, '⏱️ One Minute Changes'), h('ul', { class: 'result-list' }, omcRows)) : null,
       rhythmEl,
       h('div', { class: 'card' }, h('h3', {}, 'Hur kändes det?'), feelingRow, feelingHint),

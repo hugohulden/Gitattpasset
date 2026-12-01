@@ -1,5 +1,5 @@
 // Service worker: cachar appskalet så att allt utom YouTube fungerar offline.
-const VERSION = 'gitarrpasset-v1';
+const VERSION = 'gitarrpasset-v2';
 const SHELL = [
   './',
   'index.html',

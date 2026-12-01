@@ -3,6 +3,7 @@ import { h, toast, fmtTime } from '../ui/dom.js';
 import { getState, update, uid } from '../storage.js';
 import { parseChordSheet, chordChanges } from '../chordsheet.js';
 import { parseVideoId, createSongPlayer } from '../youtube.js';
+import { progressionById } from '../progressions.js';
 
 const TEMPLATE = `bpm: 96
 start: 0          # sekunder till första slaget
@@ -29,10 +30,12 @@ export function songListView(root) {
       : h('p', { class: 'empty' }, 'Inga låtar än.')));
 }
 
-export function songEditView(root, id) {
+export function songEditView(root, id, params = new URLSearchParams()) {
   const existing = id ? getState().songs.find((s) => s.id === id) : null;
   if (id && !existing) { root.replaceChildren(h('p', {}, 'Låten finns inte.')); return; }
-  const song = existing ? { ...existing } : { id: uid(), title: '', url: '', videoId: '', sheet: TEMPLATE, taps: null, offset: 0, created: Date.now(), lastPlayed: null };
+  const from = params.get('fran') ? progressionById(params.get('fran')) : null;
+  const fromSheet = from ? `bpm: ${from.bpm}\nstart: 0          # sekunder till första slaget – justera!\n${from.sheet}` : null;
+  const song = existing ? { ...existing } : { id: uid(), title: from ? `${from.title} – ${from.artist}` : '', url: '', videoId: '', sheet: fromSheet || TEMPLATE, taps: null, offset: 0, created: Date.now(), lastPlayed: null };
   const title = h('input', { type: 'text', value: song.title, placeholder: 'Låtens namn', 'aria-label': 'Titel' });
   const url = h('input', { type: 'url', value: song.url, placeholder: 'https://www.youtube.com/watch?v=…', 'aria-label': 'YouTube-länk', inputmode: 'url' });
   const urlMsg = h('small', { class: 'hint' });

@@ -205,6 +205,18 @@ export function recordOmc(state, pair, n) {
   (state.omc[pair] || (state.omc[pair] = [])).push({ d: dateKey(), t: Date.now(), n: Math.max(0, Math.round(n)) });
 }
 
+/** Ackordnamn som saknas för att kunna spela en följd. */
+export function missingChords(state, p) {
+  const act = new Set(activeChords(state).map((id) => chordById(id).name));
+  return progressionChords(p).filter((c) => !act.has(c));
+}
+
+/** Låtar som just blev spelbara när ett visst ackord låstes upp. */
+export function songsUnlockedBy(state, chordId) {
+  const name = chordById(chordId)?.name;
+  return PROGRESSIONS.filter((p) => p.song && progressionChords(p).includes(name) && !missingChords(state, p).length);
+}
+
 export function playableProgressions(state) {
   const act = new Set(activeChords(state).map((id) => chordById(id).name));
   return PROGRESSIONS.filter((p) => progressionChords(p).every((c) => act.has(c)));
@@ -225,6 +237,7 @@ export function pickMusic(state, rng = Math.random) {
     const ago = played[p.id] ? (Date.now() - played[p.id]) / 86400000 : 30;
     let w = 1 + Math.min(ago, 14);
     if (newest && progressionChords(p).includes(chordById(newest).name)) w *= feeling === 'svårt' ? 0.7 : 1.6;
+    if (p.song) w *= 1.5; // kända låtar håller motivationen uppe
     return w;
   });
   const p = weightedPick(list, weights, 1, rng)[0];

@@ -5,8 +5,9 @@ import { unlock, getContext } from '../audio/engine.js';
 import { Metronome, TapTempo, CLICK_SOUNDS } from '../audio/metronome.js';
 import { METERS } from '../audio/scheduler.js';
 import { createPlayer } from '../components/player.js';
-import { CHORDS, displayName, chordById } from '../chords.js';
-import { activeChords, pickPairs } from '../session.js';
+import { CHORDS, displayName, chordById, chordForName } from '../chords.js';
+import { activeChords, pickPairs, missingChords } from '../session.js';
+import { SONGS, progressionById, progressionChords } from '../progressions.js';
 
 export function playHubView(root) {
   const tile = (href, icon, title, desc) => h('a', { class: 'tile big-tile', href },
@@ -21,6 +22,7 @@ export function playHubView(root) {
     h('div', { class: 'tiles' },
       tile('#/spela/komp', '🥁', 'Kompspår', 'Trummor, bas och ackord i fem stilar.'),
       tile('#/spela/byten', '🔁', 'Byten-spår', 'Kompet växlar mellan två ackord du väljer.'),
+      tile('#/spela/kanda', '⭐', 'Kända låtar', 'Ackordföljder ur kända låtar som låses upp när du lär dig ackorden.'),
       tile('#/spela/latar', '▶️', 'Låtar (YouTube)', 'Spela med riktiga låtar och dina egna ackordblad.'))));
 }
 
@@ -132,4 +134,44 @@ export function changesView(root) {
     holder));
   mount();
   return () => player?.destroy();
+}
+
+// ---------- Kända låtar ----------
+export function knownSongsView(root) {
+  const s = getState();
+  const rows = SONGS.map((p) => ({ p, missing: missingChords(s, p) }))
+    .sort((a, b) => a.missing.length - b.missing.length || maxLevel(a.p) - maxLevel(b.p));
+  const ready = rows.filter((r) => !r.missing.length);
+  const later = rows.filter((r) => r.missing.length);
+  const item = ({ p, missing }) => h('li', {},
+    h('a', { class: `song-link ${missing.length ? 'locked' : ''}`, href: `#/spela/kanda/${p.id}` },
+      h('b', {}, `${missing.length ? '🔒 ' : ''}${p.title}`),
+      h('small', {}, `${p.artist} · ${progressionChords(p).join(' ')}`),
+      missing.length ? h('small', { class: 'missing' }, `Lär dig först: ${missing.join(', ')}`) : null));
+  root.replaceChildren(h('section', { class: 'view' },
+    h('h1', {}, 'Kända låtar'),
+    h('p', { class: 'hint' }, 'Förenklade ackordföljder ur kända låtar – bara ackorden, ingen text. Nya låtar låses upp när du lär dig fler ackord, och de dyker också upp i passens musikblock.'),
+    h('h2', { class: 'small-title' }, `Kan spelas nu (${ready.length})`),
+    ready.length ? h('ul', { class: 'song-list' }, ready.map(item)) : h('p', { class: 'hint' }, 'Inga än – fortsätt med passen så låses de första upp snart.'),
+    later.length ? [h('h2', { class: 'small-title' }, 'Låses upp senare'), h('ul', { class: 'song-list' }, later.map(item))] : null));
+}
+
+function maxLevel(p) {
+  return Math.max(1, ...progressionChords(p).map((n) => chordForName(n)?.level || 6));
+}
+
+export function knownSongView(root, id) {
+  const p = progressionById(id);
+  if (!p) { root.replaceChildren(h('p', {}, 'Låten finns inte.')); return; }
+  const missing = missingChords(getState(), p);
+  const player = createPlayer({ progressionId: p.id, bpm: p.bpm, style: p.style, mode: 'band', pattern: null, logPractice: true, lockProgression: true });
+  root.replaceChildren(h('section', { class: 'view' },
+    h('a', { class: 'btn', href: '#/spela/kanda' }, '← Kända låtar'),
+    h('h1', {}, p.title), h('p', { class: 'hint' }, `${p.artist} · förenklad ackordföljd · originaltempo ca ${p.bpm} BPM – sänk gärna tempot i början.`),
+    missing.length ? h('div', { class: 'banner warn' }, `Den här låten använder ${missing.join(', ')} som du inte övat än. Du kan prova ändå!`) : null,
+    player.el,
+    h('div', { class: 'card note' }, h('h3', {}, 'Spela med originalet'),
+      h('p', {}, 'Lägg in låten under Låtar med en YouTube-länk så visas ackorden i takt med inspelningen. Ackordföljden fylls i åt dig – justera bpm och start (eller använd Tap-läget).'),
+      h('a', { class: 'btn', href: `#/spela/latar/ny?fran=${p.id}` }, '▶️ Gör till YouTube-låt'))));
+  return () => player.destroy();
 }
