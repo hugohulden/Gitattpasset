@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gitarrpasset – tester</title>
+  <style>
+    body { font: 16px/1.5 -apple-system, system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
+    pre { white-space: pre-wrap; }
+    .ok { color: #1d7a3e; } .bad { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <h1>Tester</h1>
+  <p>Enhetstester för tonhöjdsdetektion (YIN), ackordparsern, schemaläggaren, passlogiken och statistiken. <a href="drift.html">Metronomens drifttest mot ljudklockan →</a></p>
+  <pre id="out">Kör …</pre>
+  <script type="module">
+    import { run } from './harness.js';
+    const out = document.getElementById('out');
+    const lines = [];
+    const log = (s) => { lines.push(s); out.textContent = lines.join('\n'); };
+    let total = { pass: 0, fail: 0 };
+    for (const f of ['yin', 'chordsheet', 'scheduler', 'chords', 'session', 'stats']) {
+      await import(`./${f}.test.js`);
+      log(`\n— ${f} —`);
+      const r = await run(log);
+      total.pass += r.pass; total.fail += r.fail;
+    }
+    out.className = total.fail ? 'bad' : 'ok';
+    document.title = total.fail ? `✗ ${total.fail} röda` : `✓ ${total.pass} gröna`;
+    window.__testResult = total;
+  </script>
+</body>
+</html>

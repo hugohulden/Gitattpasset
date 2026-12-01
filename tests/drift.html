@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metronomens drifttest</title>
+  <style>body { font: 16px/1.5 -apple-system, system-ui, sans-serif; margin: 16px; } button { font-size: 1.2rem; padding: 12px 20px; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+  <h1>Drifttest: metronom mot ljudklockan</h1>
+  <p>Kör metronomen i 120 BPM (standard 5 minuter, ändra med <code>?sek=60</code>). En AudioWorklet lyssnar på appens egen ljudutgång och mäter i vilket sampel varje klick faktiskt börjar. Avvikelsen jämförs med det ideala rutnätet.</p>
+  <button id="go">Starta test</button>
+  <pre id="out"></pre>
+  <script type="module">
+    import { unlock, getContext, output } from '../js/audio/engine.js';
+    import { Metronome } from '../js/audio/metronome.js';
+
+    const params = new URLSearchParams(location.search);
+    const SECONDS = +(params.get('sek') || 300);
+    const BPM = 120;
+    const out = document.getElementById('out');
+    const log = (s) => { out.textContent += s + '\n'; };
+
+    const workletSrc = `
+      class Onset extends AudioWorkletProcessor {
+        constructor() { super(); this.quiet = 1e9; }
+        process(inputs) {
+          const ch = inputs[0] && inputs[0][0];
+          if (ch) for (let i = 0; i < ch.length; i++) {
+            const v = Math.abs(ch[i]);
+            if (v > 0.003) { if (this.quiet > 2000) this.port.postMessage(currentFrame + i); this.quiet = 0; }
+            else this.quiet++;
+          }
+          return true;
+        }
+      }
+      registerProcessor('onset', Onset);`;
+
+    async function runTest() {
+      await unlock();
+      const ctx = getContext();
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc], { type: 'text/javascript' })));
+      const node = new AudioWorkletNode(ctx, 'onset');
+      // Workletens utgång är tyst (den skriver inget), men den måste vara kopplad för att bearbetas.
+      output().connect(node); node.connect(ctx.destination);
+      const onsets = [];
+      node.port.onmessage = (e) => onsets.push(e.data);
+
+      const met = new Metronome({ bpm: BPM, meter: '4/4', sound: 'klick' });
+      log(`Samplingsfrekvens ${ctx.sampleRate} Hz. Kör ${SECONDS} s i ${BPM} BPM …`);
+      met.start();
+      const start = met.transport.startTime;
+      await new Promise((r) => setTimeout(r, SECONDS * 1000 + 600));
+      met.stop();
+      await new Promise((r) => setTimeout(r, 300));
+
+      const sr = ctx.sampleRate, beat = 60 / BPM;
+      const expected = Math.floor(SECONDS / beat);
+      const devs = onsets.map((f) => {
+        const t = f / sr; const k = Math.round((t - start) / beat);
+        return { k, dev: t - (start + k * beat) };
+      }).filter((d) => d.k >= 0);
+      const offset = devs.length ? devs[0].dev : 0;
+      const rel = devs.map((d) => d.dev - offset);
+      const maxAbs = Math.max(...rel.map(Math.abs));
+      const first = devs.slice(0, 20).reduce((s, d) => s + d.dev, 0) / Math.min(20, devs.length);
+      const last = devs.slice(-20).reduce((s, d) => s + d.dev, 0) / Math.min(20, devs.length);
+      const st = met.transport.stats;
+      const res = {
+        seconds: SECONDS, bpm: BPM, expectedClicks: expected, detectedClicks: devs.length,
+        constantOffsetMs: +(offset * 1000).toFixed(3),
+        maxDeviationMs: +(maxAbs * 1000).toFixed(3),
+        driftFirstToLastMs: +((last - first) * 1000).toFixed(3),
+        scheduler: { scheduled: st.scheduled, dropped: st.dropped, minLeadMs: +(st.minLead * 1000).toFixed(1) },
+      };
+      res.pass = devs.length >= expected - 1 && maxAbs < 0.001 && st.dropped === 0;
+      log(JSON.stringify(res, null, 2));
+      log(res.pass ? '✓ Ingen märkbar drift.' : '✗ Drift eller tappade slag!');
+      window.__driftResult = res;
+    }
+    document.getElementById('go').addEventListener('click', () => runTest().catch((e) => log('Fel: ' + e.message)));
+    if (params.get('auto') === '1') runTest().catch((e) => log('Fel: ' + e.message));
+  </script>
+</body>
+</html>
