@@ -42,7 +42,7 @@ function route() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, query = ''] = raw.split('?');
   const params = new URLSearchParams(query);
-  if (!getState().onboarded && path !== '/onboarding') { location.replace('#/onboarding'); return; }
+  if (!getState().onboarded && path !== '/onboarding' && path !== '/installningar') { location.replace('#/onboarding'); return; }
   try { cleanup?.(); } catch (e) { console.error(e); }
   cleanup = null;
   let view = null, tab = 'hem';

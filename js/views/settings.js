@@ -14,7 +14,8 @@ function minutesInput(val, onChange, label) {
   return inp;
 }
 
-export function settingsView(root) {
+export function settingsView(root, params) {
+  let showPasteFromRoute = null;
   const render = () => {
     const s = getState();
     const set = s.settings;
@@ -27,6 +28,37 @@ export function settingsView(root) {
       const f = e.target.files[0]; if (!f) return;
       try { importJSON(await f.text()); toast('Data importerad.'); render(); } catch (err) { toast(`Kunde inte importera: ${err.message}`); }
     } });
+    // Flytta data mellan t.ex. förhandsvisningen och hemskärmsappen: kopiera/klistra in text.
+    const transferBox = h('div', { class: 'transfer' });
+    const showCopy = async () => {
+      const text = exportJSON();
+      const ta = h('textarea', { class: 'transfer-text', readonly: true, rows: 5, 'aria-label': 'All data som text' });
+      ta.value = text;
+      ta.addEventListener('focus', () => ta.select());
+      let copied = false;
+      try { await navigator.clipboard.writeText(text); copied = true; } catch { /* t.ex. blockerat i inbäddad vy */ }
+      transferBox.replaceChildren(
+        h('p', { class: 'hint' }, copied ? '✅ Kopierat! Öppna appen där du vill ha datan, gå till Inställningar → 📥 Klistra in data.'
+          : 'Markera all text i rutan (tryck i rutan → Markera alla → Kopiera). Öppna sedan appen där du vill ha datan och välj Inställningar → 📥 Klistra in data.'),
+        ta,
+        h('button', { class: 'btn', type: 'button', onclick: () => { ta.focus(); ta.select(); try { document.execCommand('copy'); toast('Kopierat.'); } catch { /* */ } } }, 'Markera och kopiera'));
+      if (!copied) { ta.focus(); ta.select(); }
+    };
+    const showPaste = () => {
+      const ta = h('textarea', { class: 'transfer-text', rows: 5, placeholder: 'Klistra in texten här', 'aria-label': 'Klistra in data' });
+      transferBox.replaceChildren(
+        h('p', { class: 'hint' }, 'Klistra in texten du kopierade. Obs! Det ersätter allt som finns i appen nu.'),
+        ta,
+        h('div', { class: 'row wrap' },
+          navigator.clipboard?.readText ? h('button', { class: 'btn', type: 'button', onclick: async () => { try { ta.value = await navigator.clipboard.readText(); } catch { toast('Tryck länge i rutan och välj Klistra in.'); } } }, 'Klistra in från urklipp') : null,
+          h('button', { class: 'btn primary', type: 'button', onclick: () => {
+            const txt = ta.value.trim();
+            if (!txt) { toast('Rutan är tom.'); return; }
+            try { importJSON(txt); toast('Data inläst! 🎉'); location.hash = '#/'; } catch (err) { toast(`Kunde inte läsa in: ${err.message}`); }
+          } }, 'Läs in datan')));
+      ta.focus();
+    };
+    showPasteFromRoute = () => { showPaste(); transferBox.scrollIntoView({ block: 'center' }); };
     const versionText = h('span', {}, 'Installerad version: …');
     installedVersion().then((v) => { versionText.textContent = v ? `Installerad version: ${v}` : 'Ingen offlineversion installerad i den här webbläsaren.'; });
     root.replaceChildren(h('section', { class: 'view settings' },
@@ -61,11 +93,16 @@ export function settingsView(root) {
             document.body.append(a); a.click(); a.remove();
           } }, '⬇️ Exportera JSON'),
           h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click() }, '⬆️ Importera JSON'), fileInput,
+          h('button', { class: 'btn', type: 'button', onclick: () => showCopy() }, '📋 Kopiera all data'),
+          h('button', { class: 'btn', type: 'button', onclick: () => showPaste() }, '📥 Klistra in data')),
+        transferBox,
+        h('div', { class: 'row wrap' },
           h('a', { class: 'btn', href: '#/onboarding' }, 'Gör om introduktionen'),
           h('button', { class: 'btn danger-ghost', type: 'button', onclick: () => { if (confirm('Radera ALL data? Det går inte att ångra.')) { resetAll(); location.hash = '#/onboarding'; } } }, 'Radera allt'))),
       h('p', { class: 'hint' }, 'Gitarrpasset bygger på idéer från JustinGuitars nybörjarkurs (Chord Perfect, One Minute Changes) och på forskning om motorisk inlärning. Appen är fristående och inte kopplad till JustinGuitar.')));
   };
   render();
+  if (params?.get?.('flytta')) showPasteFromRoute();
 }
 
 export function onboardingView(root) {
@@ -79,6 +116,7 @@ export function onboardingView(root) {
     if (step === 0) {
       body = [
         h('h1', {}, 'Välkommen till Gitarrpasset 🎸'),
+        h('p', { class: 'hint' }, 'Har du redan övat i appen någon annanstans? ', h('a', { href: '#/installningar?flytta=1' }, 'Flytta över din data'), ' i stället för att börja om.'),
         h('p', {}, '20 minuters strukturerad övning om dagen: stämning, rena ackord, snabba ackordbyten, rytm – och mycket musik.'),
         h('h2', {}, 'Vilka ackord kan du redan?'),
         h('p', { class: 'hint' }, 'Kryssa i ackord som du kan ta rent, även om bytena är långsamma.'),
