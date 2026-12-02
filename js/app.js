@@ -1,5 +1,5 @@
 // Appskal: hash-routing, navigering, ljudåterupptagning och service worker.
-import { h } from './ui/dom.js';
+import { h, toast } from './ui/dom.js';
 import { load, getState } from './storage.js';
 import { onStatus, resume, setVolume } from './audio/engine.js';
 import { homeView } from './views/home.js';
@@ -74,7 +74,28 @@ document.body.append(resumeBtn);
 onStatus((st) => { resumeBtn.hidden = st !== 'needs-resume'; if (st === 'running') setVolume(getState().settings.volume); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // Leta efter ny version varje gång appen öppnas eller visas igen.
+      const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
+  });
+  // Ny version installerad: ladda om direkt, men aldrig mitt i ett pass eller när något spelar.
+  let hadController = !!navigator.serviceWorker.controller;
+  let reloadPending = false;
+  const reloadIfIdle = () => {
+    const busy = location.hash.startsWith('#/pass') || document.querySelector('.play-btn')?.textContent.includes('Stoppa');
+    if (busy) { reloadPending = true; return; }
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; } // första installationen
+    toast('Ny version installerad – laddar om …');
+    setTimeout(reloadIfIdle, 800);
+  });
+  window.addEventListener('hashchange', () => { if (reloadPending) reloadIfIdle(); });
 }
 
 route();

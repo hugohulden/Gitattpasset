@@ -1,5 +1,5 @@
 // Service worker: cachar appskalet så att allt utom YouTube fungerar offline.
-const VERSION = 'gitarrpasset-v9';
+const VERSION = 'gitarrpasset-v10';
 const SHELL = [
   './',
   'index.html',
@@ -57,17 +57,22 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // YouTube m.m. går direkt till nätet
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).then((res) => {
+    event.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(VERSION).then((c) => c.put('index.html', copy));
       return res;
     }).catch(() => caches.match('index.html')));
     return;
   }
-  // Cache först, uppdatera i bakgrunden (stale-while-revalidate).
+  // Nätet först (alltid senaste versionen när man är uppkopplad), cachen som reserv offline.
+  // cache: 'no-cache' gör att webbläsaren frågar servern i stället för att använda sin egen HTTP-cache.
   event.respondWith(caches.open(VERSION).then(async (cache) => {
-    const cached = await cache.match(req, { ignoreSearch: true });
-    const network = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => cached);
-    return cached || network;
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    } catch {
+      return (await cache.match(req, { ignoreSearch: true })) || Response.error();
+    }
   }));
 });
