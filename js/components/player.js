@@ -3,7 +3,7 @@
 import { h, select, toast } from '../ui/dom.js';
 import { unlock, getContext, click } from '../audio/engine.js';
 import { Transport, METERS } from '../audio/scheduler.js';
-import { Band, STYLES, stylesForMeter, strumSound } from '../audio/backing.js';
+import { Band, STYLES, stylesForMeter, strumSound, guitarStrum } from '../audio/backing.js';
 import { parseChordSheet, progressionTimeline } from '../chordsheet.js';
 import { PROGRESSIONS, parsedProgression, progressionById, changesTrackSheet, STRUM_PATTERNS, patternById } from '../progressions.js';
 import { chordForName, chordSVG } from '../chords.js';
@@ -228,7 +228,7 @@ export function createPlayer(o = {}) {
     lastStrum = -2;
     if (!p) return;
     strumRow.classList.toggle('sixteenths', subOf(p) === 4);
-    strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}` },
+    strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${p.push != null && i >= p.push ? ' push' : ''}`, title: p.push != null && i >= p.push ? 'Byt redan här till nästa ackord' : null },
       h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'),
       h('small', {}, slotLabel(i, subOf(p))))));
   }
@@ -261,16 +261,26 @@ export function createPlayer(o = {}) {
       const acc = METERS[sheet.meter]?.accents || METERS['4/4'].accents;
       click(time, { sound: getState().settings.clickSound, level: acc[info.beatInBar] ?? 0, gain: st.mode === 'band' ? 0.7 : 1 });
     }
-    if (st.mode === 'band' && chord) band.schedule(info, time, chord);
     const sp = st.hearStrum ? curPattern() : null;
+    if (st.mode === 'band' && chord) band.schedule(info, time, chord, { noComp: !!sp });
     const per = sp ? 4 / subOf(sp) : 0;
     if (sp && info.stepInBeat % per === 0) {
       const p = sp;
-      const i = Math.floor(info.stepInBar / per) % p.pattern.length;
+      const len = p.pattern.length;
+      const i = Math.floor(info.stepInBar / per) % len;
       const c = p.pattern[i];
+      if (c !== 'D' && c !== 'U') return;
       let t = time;
       if (p.swing && info.stepInBeat === 2) t += info.stepDur * 4 * (2 / 3 - 1 / 2);
-      if (c === 'D' || c === 'U') strumSound(t, c === 'D');
+      if (p.swing16 && info.stepInBeat % 2 === 1) t += info.stepDur * p.swing16;
+      // Ringtid: fram till nästa slag i mönstret.
+      let gap = 1;
+      while (gap < len && p.pattern[(i + gap) % len] === '-') gap++;
+      const dur = gap * per * info.stepDur;
+      // Föregripet byte: slagen från p.push och framåt spelar nästa takts ackord.
+      const name = p.push != null && i >= p.push ? timeline.items[itemAt(Math.floor(musicBeat) + 1).idx].chord : chord;
+      if (name) guitarStrum(t, name, c === 'D', { accent: i % (subOf(p) * 2) === 0 || i === p.push, dur });
+      else strumSound(t, c === 'D');
     }
   }
 

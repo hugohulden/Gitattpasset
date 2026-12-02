@@ -174,6 +174,7 @@ export function knownSongView(root, id) {
     p.id.startsWith('l-wonderwall') ? h('p', { class: 'hint' }, 'Originalet spelas med capo på band 2. Utan capo låter det ett helt tonsteg lägre – sätt capo på band 2 om du spelar med inspelningen. G tas här med ring- och lillfinger på band 3 (320033).') : null,
     h('p', { class: 'hint' }, `Slagmönster: ${patternById(pattern).name}. Pilarna under ackordet visar när du slår ner och upp. Stämmer det inte med originalet? Ändra det under Inställningar → Ändra slagmönstret.`,
       hard ? ' Mönstret är svårt – sänk tempot, eller välj "Fyra nedslag" under Inställningar tills ackordbytena sitter.' : ''),
+    patternById(pattern).tip ? h('p', { class: 'hint' }, h('b', {}, 'Tips: '), patternById(pattern).tip, ' Rutorna med streck under visar var.') : null,
     missing.length ? h('div', { class: 'banner warn' }, `Den här låten använder ${missing.join(', ')} som du inte övat än. Du kan prova ändå!`) : null,
     player.el,
     h('div', { class: 'card note' }, h('h3', {}, 'Spela med originalet'),

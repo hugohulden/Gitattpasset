@@ -1,6 +1,6 @@
 // Syntetiserat komp: trummor, bas och pad/piano. Allt genereras med Web Audio – inga ljudfiler.
-import { getContext, output, getNoiseBuffer, midiToFreq } from './engine.js';
-import { parseChordName, bassMidi, padVoicing } from '../chords.js';
+import { getContext, output, getNoiseBuffer, midiToFreq, playPluck } from './engine.js';
+import { parseChordName, bassMidi, padVoicing, chordForName, chordMidiNotes } from '../chords.js';
 
 // Stegen är sextondelar (4 per slag). Basnoter: R grundton, 3 ters, 5 kvint, 6 sext, b7 liten septima, 8 oktav.
 export const STYLES = {
@@ -9,6 +9,12 @@ export const STYLES = {
     kick: [0, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], open: [],
     bass: [{ s: 0, n: 'R', d: 3 }, { s: 6, n: 'R', d: 2 }, { s: 8, n: 'R', d: 3 }, { s: 12, n: '5', d: 2 }, { s: 14, n: 'R', d: 2 }],
     comp: [{ s: 0, d: 6, v: 0.9 }, { s: 6, d: 2, v: 0.6 }, { s: 8, d: 6, v: 0.8 }, { s: 14, d: 2, v: 0.6 }], tone: 'piano',
+  },
+  akustisk: {
+    name: 'Akustisk pop (sextondelar)', meter: '4/4', sixteenths: true,
+    kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], hat16: [1, 3, 5, 7, 9, 11, 13, 15], hatGain: 0.5, open: [],
+    bass: [{ s: 0, n: 'R', d: 6 }, { s: 7, n: 'R', d: 3 }, { s: 10, n: 'R', d: 4 }, { s: 14, n: 'R', d: 2 }],
+    comp: [], tone: 'piano',
   },
   ballad: {
     name: 'Ballad', meter: '4/4',
@@ -78,11 +84,14 @@ export class Band {
   }
 
   /** Anropas av spelaren för varje sextondel. chordName = ackordet som gäller vid steget. */
-  schedule(info, time, chordName) {
+  schedule(info, time, chordName, { noComp = false } = {}) {
     const st = this.style;
     const s = info.stepInBar;
     const t = this.stepTime(info, time);
-    if (info.stepInBeat % 2 === 1) return; // stilarna använder bara åttondelar
+    if (info.stepInBeat % 2 === 1) { // udda sextondelar: bara stilar med sextondels-hihat
+      if (st.hat16?.includes(s) && !this.mute.drums) this.hat(t + info.stepDur * 0.08, (st.hatGain ?? 1) * 0.35);
+      if (!st.sixteenths) return;
+    }
     if (!this.mute.drums) {
       if (st.kick.includes(s)) this.kick(t);
       if (st.snare.includes(s)) st.rim ? this.rim(t) : this.snare(t);
@@ -99,7 +108,7 @@ export class Band {
         this.bassNote(t, bassMidi(pc), b.d * info.stepDur);
       }
     }
-    if (!this.mute.chords) {
+    if (!this.mute.chords && !noComp) {
       for (const c of st.comp) if (c.s === s) this.chordHit(t, chordName, c.d * info.stepDur, c.v, st.tone);
     }
   }
@@ -188,4 +197,33 @@ export function strumSound(t, down = true) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(down ? 0.35 : 0.22, t + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
   n.connect(f).connect(g).connect(output()); n.start(t, Math.random() * 0.5); n.stop(t + 0.14);
+}
+
+/**
+ * Ett gitarrslag i ett riktigt ackord (Karplus–Strong per sträng).
+ * Nedslag går från basen uppåt, uppslag från diskanten nedåt och tar bara de ljusa strängarna.
+ * Strängarna ringer tills nästa slag (dur).
+ */
+export function guitarStrum(t, chordName, down = true, { accent = false, dur = 0.4, level = 1 } = {}) {
+  const ctx = getContext();
+  const chord = chordForName(chordName);
+  let notes = chord ? chordMidiNotes(chord) : padVoicing(chordName);
+  if (!notes?.length) { strumSound(t, down); return; }
+  if (!down) notes = notes.slice(-Math.min(4, notes.length)).reverse();
+  const g = ctx.createGain();
+  const amp = (down ? (accent ? 0.95 : 0.7) : 0.5) * level;
+  const end = t + Math.max(0.08, dur);
+  g.gain.setValueAtTime(amp, t);
+  g.gain.setValueAtTime(amp, end);
+  g.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = down ? 5200 : 6500;
+  g.connect(f).connect(output());
+  const spread = down ? (accent ? 0.009 : 0.011) : 0.008;
+  notes.forEach((m, i) => playPluck(midiToFreq(m), t + i * spread, { gain: 0.32 / Math.sqrt(notes.length / 3), dur: end - t + 0.1, dest: g }));
+  // lite "skrap" av plektrumet
+  const n = ctx.createBufferSource(); n.buffer = getNoiseBuffer();
+  const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = down ? 3000 : 4500;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.05 * level, t + 0.005); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+  n.connect(nf).connect(ng).connect(output()); n.start(t, Math.random() * 0.5); n.stop(t + 0.05);
 }
