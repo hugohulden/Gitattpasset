@@ -1,5 +1,5 @@
 // Service worker: cachar appskalet så att allt utom YouTube fungerar offline.
-const VERSION = 'gitarrpasset-v5';
+const VERSION = 'gitarrpasset-v6';
 const SHELL = [
   './',
   'index.html',
@@ -37,10 +37,11 @@ const SHELL = [
   'js/views/tunerView.js',
   'js/views/statsView.js',
   'js/views/settings.js',
+  'js/update.js',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

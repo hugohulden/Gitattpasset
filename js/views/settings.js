@@ -4,6 +4,7 @@ import { getState, update, exportJSON, importJSON, resetAll } from '../storage.j
 import { BLOCK_INFO, placeAfterOnboarding } from '../session.js';
 import { CHORDS, LEVELS, chordSVG, displayName } from '../chords.js';
 import { CLICK_SOUNDS } from '../audio/metronome.js';
+import { checkForUpdate, installedVersion, UPDATE_MESSAGES } from '../update.js';
 
 const BLOCK_KEYS = ['tune', 'perfect', 'omc', 'rhythm', 'music'];
 
@@ -26,6 +27,8 @@ export function settingsView(root) {
       const f = e.target.files[0]; if (!f) return;
       try { importJSON(await f.text()); toast('Data importerad.'); render(); } catch (err) { toast(`Kunde inte importera: ${err.message}`); }
     } });
+    const versionText = h('span', {}, 'Installerad version: …');
+    installedVersion().then((v) => { versionText.textContent = v ? `Installerad version: ${v}` : 'Ingen offlineversion installerad i den här webbläsaren.'; });
     root.replaceChildren(h('section', { class: 'view settings' },
       h('h1', {}, 'Inställningar'),
       h('div', { class: 'card' }, h('h2', {}, 'Allmänt'),
@@ -40,6 +43,15 @@ export function settingsView(root) {
         field('Vila mellan paren (sekunder)', select([[0, 'Ingen'], [10, '10'], [15, '15'], [20, '20'], [30, '30']], set.omcRest, (v) => update((st) => { st.settings.omcRest = +v; }))),
         field('Mål (byten/minut) för underhåll', select([[40, '40'], [50, '50'], [60, '60'], [70, '70']], set.omcTarget, (v) => update((st) => { st.settings.omcTarget = +v; }))),
         field('Gräns för att låsa upp nästa ackord', select([[20, '20'], [25, '25'], [30, '30'], [35, '35'], [40, '40']], set.omcUnlock, (v) => update((st) => { st.settings.omcUnlock = +v; })))),
+      h('div', { class: 'card' }, h('h2', {}, 'Uppdatering'),
+        h('p', { class: 'hint' }, versionText),
+        h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true; btn.textContent = '⏳ Söker …';
+          const res = await checkForUpdate();
+          toast(UPDATE_MESSAGES[res], 4000);
+          if (res === 'no-sw') { setTimeout(() => location.reload(), 800); return; }
+          if (res !== 'updated') { btn.disabled = false; btn.textContent = '🔄 Sök efter uppdatering'; }
+        } }, '🔄 Sök efter uppdatering')),
       h('div', { class: 'card' }, h('h2', {}, 'Data'),
         h('p', { class: 'hint' }, 'Allt sparas bara i den här webbläsaren. Exportera en säkerhetskopia ibland.'),
         h('div', { class: 'row wrap' },
