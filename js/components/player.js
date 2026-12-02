@@ -170,8 +170,11 @@ export function createPlayer(o = {}) {
     return h('div', { class: 'card pattern-editor' },
       h('p', { class: 'hint' }, 'Tryck på en ruta för att växla mellan paus (·), nedslag (↓) och uppslag (↑).'),
       h('div', { class: 'segmented' },
-        h('button', { class: 'btn', type: 'button', onclick: () => resize(2) }, 'Åttondelar (1 o 2 o)'),
-        h('button', { class: 'btn', type: 'button', onclick: () => resize(4) }, 'Sextondelar (1 e o a)')),
+        ...(meterBeats === 6 ? [
+          h('button', { class: 'btn', type: 'button', onclick: () => resize(1) }, 'Åttondelar (1–6)'),
+          h('button', { class: 'btn', type: 'button', onclick: () => resize(2) }, 'Sextondelar (1 o 2 o)')] : [
+          h('button', { class: 'btn', type: 'button', onclick: () => resize(2) }, 'Åttondelar (1 o 2 o)'),
+          h('button', { class: 'btn', type: 'button', onclick: () => resize(4) }, 'Sextondelar (1 e o a)')])),
       grid,
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn primary', type: 'button', onclick: () => {
@@ -279,7 +282,9 @@ export function createPlayer(o = {}) {
       const dur = gap * per * info.stepDur;
       // Föregripet byte: slagen från p.push och framåt spelar nästa takts ackord.
       const name = p.push != null && i >= p.push ? timeline.items[itemAt(Math.floor(musicBeat) + 1).idx].chord : chord;
-      if (name) guitarStrum(t, name, c === 'D', { accent: i % (subOf(p) * 2) === 0 || i === p.push, dur });
+      const acc = METERS[sheet.meter]?.accents || [];
+      const accent = (info.stepInBeat === 0 && ((acc[info.beatInBar] ?? 0) >= 1 || (countIn === 4 && info.beatInBar === 2))) || i === p.push;
+      if (name) guitarStrum(t, name, c === 'D', { accent, dur });
       else strumSound(t, c === 'D');
     }
   }

@@ -68,6 +68,8 @@ export const PROGRESSIONS = [
     sheet: 'takt: 4/4\n[Vers] Em . . . | G . . . | D . . . | A . . .' },
   { id: 'l-wonderwall', song: true, strum: 'wonderwall', title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'akustisk',
     sheet: 'takt: 4/4\n[Vers] Em7 . . . | G . . . | Dsus4 . . . | A7sus4 . . .' },
+  { id: 'l-rising-sun', song: true, strum: 'sexatton', title: 'House of the Rising Sun', artist: 'Trad. (känd med The Animals)', group: 'Kända låtar', bpm: 110, style: 'sexatton',
+    sheet: 'takt: 6/8\n[Vers] Am C D F Am C E E\nAm C D F Am E Am E' },
   { id: 'l-free-fallin', song: true, strum: 'atton', title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
 ];
@@ -106,6 +108,10 @@ export const STRUM_PATTERNS = [
   { id: 'pop', name: 'Popmönster', meter: '4/4', pattern: 'D-D-DUDU', level: 2, start: 64 },
   { id: 'folk', name: 'Visa / folk', meter: '4/4', pattern: 'D-DUD-DU', level: 3, start: 64 },
   { id: 'vals', name: 'Vals', meter: '3/4', pattern: 'D-DUDU', level: 2, start: 80 },
+  // 6/8 (sub: 1): ett tecken per åttondel, räknas 1–6 med tyngd på 1 och 4.
+  { id: 'sexatton-ned', name: 'Två nedslag (6/8)', meter: '6/8', sub: 1, pattern: 'D--D--', level: 1, start: 90 },
+  { id: 'sexatton', name: '6/8-mönster', meter: '6/8', sub: 1, pattern: 'DDUDDU', level: 2, start: 90,
+    tip: 'Räkna 1-2-3-4-5-6 och slå lite hårdare på 1 och 4. Spelar du fingerspel i stället: bas på 1, sedan strängarna uppåt och nedåt.' },
   // Sextondelar (sub: 4): fyra tecken per taktslag – 1 e o a.
   { id: 'wonderwall', name: 'Wonderwall (sextondelar)', meter: '4/4', sub: 4, pattern: 'D-D-DUDUD-D---DU', push: 14, swing16: 0.12, level: 3, start: 70,
     tip: 'De två sista slagen (4 o a) tar du redan på nästa ackord – bytet kommer lite före ettan. Det är det som ger låten sitt driv.' },

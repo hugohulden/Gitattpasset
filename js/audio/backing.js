@@ -35,6 +35,12 @@ export const STYLES = {
     bass: [{ s: 0, n: 'R', d: 4 }],
     comp: [{ s: 4, d: 3, v: 0.7 }, { s: 8, d: 3, v: 0.7 }], tone: 'piano',
   },
+  sexatton: {
+    name: '6/8 ballad', meter: '6/8',
+    kick: [0, 16], snare: [12], hat: [0, 4, 8, 12, 16, 20], hatGain: 0.55, open: [],
+    bass: [{ s: 0, n: 'R', d: 10 }, { s: 12, n: '5', d: 10 }],
+    comp: [{ s: 0, d: 12, v: 0.7 }, { s: 12, d: 12, v: 0.6 }], tone: 'pad',
+  },
   folk: {
     name: 'Folk/visa', meter: '4/4',
     kick: [0, 8], snare: [], hat: [], open: [4, 12], tamb: [2, 6, 10, 14],
