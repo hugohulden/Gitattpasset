@@ -224,7 +224,7 @@ export function passView(root, params) {
     showPreview();
   }
 
-  const playerOpts = () => ({ patternKey: `song:${song.id}`, pattern: song.strum || null, hearStrum: true, mode: 'band', style: song.style || 'rock', settingsOpen: false, autoStart: true });
+  const playerOpts = () => ({ capo: song.capo || 0, patternKey: `song:${song.id}`, pattern: song.strum || null, hearStrum: true, mode: 'band', style: song.style || 'rock', settingsOpen: false, autoStart: true });
 
   function mountBlock() {
     const b = runner.block;

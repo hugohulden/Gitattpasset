@@ -92,41 +92,55 @@ export function getNoiseBuffer() {
   return noiseBuffer;
 }
 
-/** Karplus–Strong-sträng. Uppspelningshastigheten stämmer frekvensen exakt. */
-function pluckBuffer(freq, sustain) {
-  const key = `${freq.toFixed(3)}:${sustain}`;
-  if (pluckCache.has(key)) return pluckCache.get(key);
-  const sr = ctx.sampleRate;
+/**
+ * Karplus–Strong-sträng med plektrumposition och frekvensberoende avklingning (ren funktion, testbar i node).
+ * Returnerar samplingar i sträng-loopens egen tonhöjd och den uppspelningshastighet som ger exakt freq.
+ */
+export function ksSynth(freq, sr, { sustain = false, seconds } = {}) {
   const N = Math.ceil(sr / freq);
-  const dur = sustain ? 4.5 : 2.5;
-  const len = Math.floor(sr * dur);
-  const buf = ctx.createBuffer(1, len, sr);
-  const out = buf.getChannelData(0);
-  const ring = new Float32Array(N);
+  const len = Math.floor(sr * (seconds ?? (sustain ? 4.5 : 3)));
+  const out = new Float32Array(len);
+  // Excitation: brus, lite mjukare, med en "kamfilter-grop" där plektrumet träffar (ca 1/6 av strängen).
+  const raw = new Float32Array(N);
   let prev = 0;
-  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = prev * 0.5 + r * 0.5; ring[i] = prev; }
-  const perSecond = sustain ? 0.55 : 0.3;
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = prev * 0.35 + r * 0.65; raw[i] = prev; }
+  const P = Math.max(1, Math.round(N * 0.16));
+  const ring = new Float32Array(N);
+  for (let i = 0; i < N; i++) ring[i] = raw[i] - raw[(i + P) % N];
+  // Basssträngar klingar längre, diskanten dör ut snabbare – som på en riktig gitarr.
+  const perSecond = sustain ? 0.55 : Math.max(0.18, Math.min(0.5, 0.52 - (freq - 82) / 900));
   const decay = Math.pow(perSecond, 1 / freq);
+  // Lite mer diskant i loopfiltret för höga strängar ger "klang" i stället för "pling".
+  const bright = freq > 300 ? 0.42 : 0.5;
   let idx = 0; let peak = 0;
   for (let i = 0; i < len; i++) {
     const nxt = idx + 1 === N ? 0 : idx + 1;
     const v = ring[idx];
     out[i] = v;
     if (Math.abs(v) > peak) peak = Math.abs(v);
-    ring[idx] = decay * 0.5 * (v + ring[nxt]);
+    ring[idx] = decay * ((1 - bright) * v + bright * ring[nxt]);
     idx = nxt;
   }
   if (peak > 0) for (let i = 0; i < len; i++) out[i] /= peak;
-  // KS-loopens period är N + 0,5 samplingar; skala uppspelningen så att tonen blir exakt.
-  const entry = { buf, rate: (freq * (N + 0.5)) / sr };
+  // Loopen x[n+N] = (1-b)·x[n] + b·x[n+1] har perioden N − b samplingar.
+  return { data: out, rate: (freq * (N - bright)) / sr };
+}
+
+function pluckBuffer(freq, sustain, variant = 0) {
+  const key = `${freq.toFixed(3)}:${sustain}:${variant}`;
+  if (pluckCache.has(key)) return pluckCache.get(key);
+  const { data, rate } = ksSynth(freq, ctx.sampleRate, { sustain });
+  const buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+  buf.getChannelData(0).set(data);
+  const entry = { buf, rate };
   pluckCache.set(key, entry);
   return entry;
 }
 
-export function playPluck(freq, when = 0, { gain = 0.5, dur = 2.2, sustain = false, dest } = {}) {
+export function playPluck(freq, when = 0, { gain = 0.5, dur = 2.2, sustain = false, dest, variant = 0 } = {}) {
   if (!ctx) return;
   const t = Math.max(when, ctx.currentTime);
-  const { buf, rate } = pluckBuffer(freq, sustain);
+  const { buf, rate } = pluckBuffer(freq, sustain, variant);
   const src = ctx.createBufferSource();
   src.buffer = buf; src.playbackRate.value = rate;
   const g = ctx.createGain();

@@ -90,7 +90,7 @@ export class Band {
   }
 
   /** Anropas av spelaren för varje sextondel. chordName = ackordet som gäller vid steget. */
-  schedule(info, time, chordName, { noComp = false } = {}) {
+  schedule(info, time, chordName, { noComp = false, transpose = 0 } = {}) {
     const st = this.style;
     const s = info.stepInBar;
     const t = this.stepTime(info, time);
@@ -111,11 +111,11 @@ export class Band {
       for (const b of st.bass) {
         if (b.s !== s) continue;
         const pc = b.n === 'R' ? chord.bass : (chord.root + intervalFor(b.n, chord)) % 12;
-        this.bassNote(t, bassMidi(pc), b.d * info.stepDur);
+        this.bassNote(t, bassMidi((pc + transpose + 12) % 12), b.d * info.stepDur);
       }
     }
     if (!this.mute.chords && !noComp) {
-      for (const c of st.comp) if (c.s === s) this.chordHit(t, chordName, c.d * info.stepDur, c.v, st.tone);
+      for (const c of st.comp) if (c.s === s) this.chordHit(t, chordName, c.d * info.stepDur, c.v, st.tone, transpose);
     }
   }
 
@@ -169,9 +169,9 @@ export class Band {
     o.connect(f); o2.connect(f); f.connect(g).connect(this.bus());
     o.start(t); o2.start(t); o.stop(end + 0.02); o2.stop(end + 0.02);
   }
-  chordHit(t, name, dur, vel, tone) {
+  chordHit(t, name, dur, vel, tone, transpose = 0) {
     const ctx = getContext();
-    const notes = padVoicing(name);
+    const notes = padVoicing(name).map((m) => m + transpose);
     const g = ctx.createGain(); const f = ctx.createBiquadFilter();
     f.type = 'lowpass'; f.frequency.value = tone === 'pad' ? 1400 : 2600;
     f.connect(g).connect(this.bus());
@@ -205,31 +205,85 @@ export function strumSound(t, down = true) {
   n.connect(f).connect(g).connect(output()); n.start(t, Math.random() * 0.5); n.stop(t + 0.14);
 }
 
+// ---------- Akustisk gitarr ----------
+let gbus = null;
+
+/** Rumsklang: genererat impulssvar (kort rum, ca 1,3 s). */
+function roomImpulse(ctx) {
+  const len = Math.floor(ctx.sampleRate * 1.3);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const t = i / ctx.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2) * (t < 0.012 ? 0 : 1);
+    }
+  }
+  return buf;
+}
+
+/** Gemensam kedja för gitarren: gitarrkroppens resonanser, lite rum och två kanaler (vänster/höger dubblering). */
+function guitarBus() {
+  const ctx = getContext();
+  if (gbus && gbus.ctx === ctx) return gbus;
+  const input = ctx.createGain(); input.gain.value = 0.9;
+  const eq = [
+    ['highpass', 70, 0.7, 0],
+    ['peaking', 105, 1.3, 5],   // kroppens grundresonans
+    ['peaking', 220, 1.4, 2.5], // lock/top
+    ['peaking', 480, 1.0, -3],  // mindre "papp"
+    ['peaking', 2600, 0.9, 3],  // anslag och närvaro
+    ['highshelf', 9000, 0.7, -2],
+  ].map(([type, f, q, g]) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (type !== 'highpass') n.gain.value = g; return n; });
+  let node = input;
+  for (const n of eq) { node.connect(n); node = n; }
+  const dry = ctx.createGain(); dry.gain.value = 1;
+  node.connect(dry).connect(output());
+  try {
+    const conv = ctx.createConvolver(); conv.buffer = roomImpulse(ctx);
+    const wet = ctx.createGain(); wet.gain.value = 0.22;
+    node.connect(conv).connect(wet).connect(output());
+  } catch { /* utan rum */ }
+  const side = (pan) => {
+    const g = ctx.createGain();
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(input); } else g.connect(input);
+    return g;
+  };
+  gbus = { ctx, L: side(-0.55), R: side(0.55) };
+  return gbus;
+}
+
 /**
- * Ett gitarrslag i ett riktigt ackord (Karplus–Strong per sträng).
+ * Ett gitarrslag i ett riktigt ackord.
  * Nedslag går från basen uppåt, uppslag från diskanten nedåt och tar bara de ljusa strängarna.
- * Strängarna ringer tills nästa slag (dur).
+ * Spelas dubblerat i vänster och höger kanal, som på de flesta inspelningar. transpose = halvtoner (capo).
  */
-export function guitarStrum(t, chordName, down = true, { accent = false, dur = 0.4, level = 1 } = {}) {
+export function guitarStrum(t, chordName, down = true, { accent = false, dur = 0.4, level = 1, transpose = 0 } = {}) {
   const ctx = getContext();
   const chord = chordForName(chordName);
   let notes = chord ? chordMidiNotes(chord) : padVoicing(chordName);
   if (!notes?.length) { strumSound(t, down); return; }
+  notes = notes.map((m) => m + transpose);
   if (!down) notes = notes.slice(-Math.min(4, notes.length)).reverse();
-  const g = ctx.createGain();
-  const amp = (down ? (accent ? 0.95 : 0.7) : 0.5) * level;
+  const bus = guitarBus();
+  const vel = (down ? (accent ? 1 : 0.78) : 0.55) * level * (0.92 + Math.random() * 0.16);
   const end = t + Math.max(0.08, dur);
-  g.gain.setValueAtTime(amp, t);
-  g.gain.setValueAtTime(amp, end);
-  g.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = down ? 5200 : 6500;
-  g.connect(f).connect(output());
-  const spread = down ? (accent ? 0.009 : 0.011) : 0.008;
-  notes.forEach((m, i) => playPluck(midiToFreq(m), t + i * spread, { gain: 0.32 / Math.sqrt(notes.length / 3), dur: end - t + 0.1, dest: g }));
-  // lite "skrap" av plektrumet
+  const per = 0.3 / Math.sqrt(notes.length / 3);
+  for (const [side, variant, lag] of [[bus.L, 0, 0], [bus.R, 1, 0.004 + Math.random() * 0.006]]) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vel, t);
+    g.gain.setValueAtTime(vel, end);
+    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.05);
+    // Hårdare slag = ljusare ton.
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = (down ? 4200 : 5200) + (accent ? 1500 : 0);
+    g.connect(f).connect(side);
+    const spread = (down ? 0.011 : 0.008) * (0.8 + Math.random() * 0.5);
+    notes.forEach((m, i) => playPluck(midiToFreq(m), t + lag + i * spread, { gain: per, dur: end - t + 0.1, dest: g, variant }));
+  }
+  // Plektrumets skrap.
   const n = ctx.createBufferSource(); n.buffer = getNoiseBuffer();
-  const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = down ? 3000 : 4500;
+  const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = down ? 3500 : 5000; nf.Q.value = 0.8;
   const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.05 * level, t + 0.005); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-  n.connect(nf).connect(ng).connect(output()); n.start(t, Math.random() * 0.5); n.stop(t + 0.05);
+  ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.035 * vel, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+  n.connect(nf).connect(ng).connect(bus.L); n.start(t, Math.random() * 0.5); n.stop(t + 0.04);
 }

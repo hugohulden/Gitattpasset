@@ -20,7 +20,7 @@
     const lines = [];
     const log = (s) => { lines.push(s); out.textContent = lines.join('\n'); };
     let total = { pass: 0, fail: 0 };
-    for (const f of ['yin', 'chordsheet', 'scheduler', 'chords', 'session', 'stats']) {
+    for (const f of ['yin', 'chordsheet', 'scheduler', 'chords', 'session', 'stats', 'pluck']) {
       await import(`./${f}.test.js`);
       log(`\n— ${f} —`);
       const r = await run(log);

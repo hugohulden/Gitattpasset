@@ -167,7 +167,7 @@ export function knownSongView(root, id) {
   const maxLvl = Math.max(...availablePatterns(getState()).map((x) => x.level));
   const pattern = p.strum || suggestedPattern(p, maxLvl);
   const hard = p.strum && patternById(p.strum).level > maxLvl;
-  const player = createPlayer({ patternKey: `song:${p.id}`, progressionId: p.id, bpm: p.bpm, style: p.style, mode: 'band', pattern, hearStrum: true, logPractice: true, lockProgression: true });
+  const player = createPlayer({ capo: p.capo || 0, patternKey: `song:${p.id}`, progressionId: p.id, bpm: p.bpm, style: p.style, mode: 'band', pattern, hearStrum: true, logPractice: true, lockProgression: true });
   root.replaceChildren(h('section', { class: 'view' },
     h('a', { class: 'btn', href: '#/spela/kanda' }, '← Kända låtar'),
     h('h1', {}, p.title), h('p', { class: 'hint' }, `${p.artist} · förenklad ackordföljd · originaltempo ca ${p.bpm} BPM – sänk gärna tempot i början.`),

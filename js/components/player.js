@@ -35,6 +35,8 @@ export function createPlayer(o = {}) {
     click: o.mode === 'metronome' || o.click === true,
     mutes: { drums: false, bass: false, chords: false, ...(o.mutes || {}) },
     showDiagram: o.showDiagram ?? true,
+    capo: o.capo || 0,
+    capoOn: false,
   };
   const band = new Band();
   Object.assign(band.mute, st.mutes);
@@ -87,7 +89,12 @@ export function createPlayer(o = {}) {
 
   const controls = h('div', { class: 'player-controls' }, playBtn, bpmCtl);
   const settingsEl = h('details', { class: 'player-settings', open: o.settingsOpen ?? false }, h('summary', {}, 'Inställningar'));
-  const el = h('div', { class: 'player' }, display, controls, settingsEl);
+  // Originaltonart: kompet transponeras som om du har capo. Bara om låten spelas med capo.
+  const capoRow = st.capo ? h('label', { class: 'toggle capo-toggle' },
+    h('input', { type: 'checkbox', onchange: (e) => { st.capoOn = e.target.checked; capoHint.hidden = !st.capoOn; } }),
+    h('span', {}, `🎸 Originaltonart (som inspelningen) – kräver capo på band ${st.capo}`)) : null;
+  const capoHint = h('p', { class: 'hint', hidden: true }, `Sätt capo på band ${st.capo} och ta samma grepp som vanligt. Utan capo låter det falskt mot kompet.`);
+  const el = h('div', { class: 'player' }, display, controls, capoRow, capoRow ? capoHint : null, settingsEl);
 
   function renderSettings() {
     while (settingsEl.childNodes.length > 1) settingsEl.lastChild.remove();
@@ -265,7 +272,7 @@ export function createPlayer(o = {}) {
       click(time, { sound: getState().settings.clickSound, level: acc[info.beatInBar] ?? 0, gain: st.mode === 'band' ? 0.7 : 1 });
     }
     const sp = st.hearStrum ? curPattern() : null;
-    if (st.mode === 'band' && chord) band.schedule(info, time, chord, { noComp: !!sp });
+    if (st.mode === 'band' && chord) band.schedule(info, time, chord, { noComp: !!sp, transpose: st.capoOn ? st.capo : 0 });
     const per = sp ? 4 / subOf(sp) : 0;
     if (sp && info.stepInBeat % per === 0) {
       const p = sp;
@@ -284,7 +291,7 @@ export function createPlayer(o = {}) {
       const name = p.push != null && i >= p.push ? timeline.items[itemAt(Math.floor(musicBeat) + 1).idx].chord : chord;
       const acc = METERS[sheet.meter]?.accents || [];
       const accent = (info.stepInBeat === 0 && ((acc[info.beatInBar] ?? 0) >= 1 || (countIn === 4 && info.beatInBar === 2))) || i === p.push;
-      if (name) guitarStrum(t, name, c === 'D', { accent, dur });
+      if (name) guitarStrum(t, name, c === 'D', { accent, dur, transpose: st.capoOn ? st.capo : 0 });
       else strumSound(t, c === 'D');
     }
   }
