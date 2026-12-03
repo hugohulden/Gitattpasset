@@ -5,7 +5,7 @@ import { unlock, getContext, click } from '../audio/engine.js';
 import { Transport, METERS } from '../audio/scheduler.js';
 import { Band, STYLES, stylesForMeter, strumSound, guitarStrum } from '../audio/backing.js';
 import { parseChordSheet, progressionTimeline } from '../chordsheet.js';
-import { PROGRESSIONS, parsedProgression, progressionById, changesTrackSheet, STRUM_PATTERNS, patternById } from '../progressions.js';
+import { PROGRESSIONS, parsedProgression, progressionById, changesTrackSheet, STRUM_PATTERNS, patternById, pushedSlots } from '../progressions.js';
 import { chordForName, chordSVG } from '../chords.js';
 import { getState, update, addPracticeSeconds } from '../storage.js';
 
@@ -238,7 +238,10 @@ export function createPlayer(o = {}) {
     lastStrum = -2;
     if (!p) return;
     strumRow.classList.toggle('sixteenths', subOf(p) === 4);
-    strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${p.push != null && i >= p.push ? ' push' : ''}`, title: p.push != null && i >= p.push ? 'Byt redan här till nästa ackord' : null },
+    // Föregripna byten: räkna ut var i takten ackordet byts (första takten i följden).
+    const changes = [...new Set(timeline.items.filter((it) => it.start < countIn && it.chord).map((it) => it.start % countIn))];
+    const pushed = pushedSlots(p, changes, countIn);
+    strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${pushed.has(i) ? ' push' : ''}`, title: pushed.has(i) ? 'Byt redan här till nästa ackord' : null },
       h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'),
       h('small', {}, slotLabel(i, subOf(p))))));
   }
@@ -287,10 +290,12 @@ export function createPlayer(o = {}) {
       let gap = 1;
       while (gap < len && p.pattern[(i + gap) % len] === '-') gap++;
       const dur = gap * per * info.stepDur;
-      // Föregripet byte: slagen från p.push och framåt spelar nästa takts ackord.
-      const name = p.push != null && i >= p.push ? timeline.items[itemAt(Math.floor(musicBeat) + 1).idx].chord : chord;
+      // Föregripet byte: slag strax före ett ackordbyte spelar redan nästa ackord.
+      const ahead = p.pushLen ? timeline.items[itemAt(musicBeat + info.stepInBeat / 4 + p.pushLen / subOf(p) - 1e-6).idx].chord : chord;
+      const pushedNow = !!p.pushLen && ahead !== chord;
+      const name = pushedNow ? ahead : chord;
       const acc = METERS[sheet.meter]?.accents || [];
-      const accent = (info.stepInBeat === 0 && ((acc[info.beatInBar] ?? 0) >= 1 || (countIn === 4 && info.beatInBar === 2))) || i === p.push;
+      const accent = (info.stepInBeat === 0 && ((acc[info.beatInBar] ?? 0) >= 1 || (countIn === 4 && info.beatInBar === 2))) || pushedNow;
       if (name) guitarStrum(t, name, c === 'D', { accent, dur, transpose: st.capoOn ? st.capo : 0 });
       else strumSound(t, c === 'D');
     }

@@ -1,6 +1,6 @@
 // Små byggstenar för att visa en låt: ackordschema, grepp och slagmönster.
 import { h } from '../ui/dom.js';
-import { parsedProgression, patternById } from '../progressions.js';
+import { parsedProgression, patternById, pushedSlots, changeBeatsOf } from '../progressions.js';
 import { chordById, chordForName, chordSVG, displayName } from '../chords.js';
 import { getState } from '../storage.js';
 
@@ -57,10 +57,11 @@ function slotLabel(i, sub) {
 }
 
 /** Stillastående bild av ett slagmönster (samma utseende som i spelaren). */
-export function strumPreview(pat) {
+export function strumPreview(pat, song = null) {
   if (!pat) return null;
   const sub = pat.sub || 2;
+  const pushed = song ? pushedSlots(pat, changeBeatsOf(song), parsedProgression(song).beatsPerBar || 4) : new Set();
   return h('div', { class: `strum-row${sub === 4 ? ' sixteenths' : ''}`, 'aria-label': `Slagmönster ${pat.name}` },
-    [...pat.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${pat.push != null && i >= pat.push ? ' push' : ''}` },
+    [...pat.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${pushed.has(i) ? ' push' : ''}` },
       h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'), h('small', {}, slotLabel(i, sub)))));
 }

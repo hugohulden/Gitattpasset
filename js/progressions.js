@@ -65,9 +65,9 @@ export const PROGRESSIONS = [
   { id: 'l-la-bamba', song: true, strum: 'old-faithful', title: 'La Bamba', artist: 'Ritchie Valens', group: 'Kända låtar', bpm: 140, style: 'rock',
     sheet: 'takt: 4/4\nC . F . | G . . . | C . F . | G . . .' },
   { id: 'l-wonderwall-easy', song: true, capo: 2, strum: 'wonderwall', title: 'Wonderwall (enkel version)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'akustisk',
-    sheet: 'takt: 4/4\n[Vers] Em . . . | G . . . | D . . . | A . . .' },
+    sheet: 'takt: 4/4\n[Vers] Em . G . | D . A . | Em . G . | D . A .' },
   { id: 'l-wonderwall', song: true, capo: 2, strum: 'wonderwall', title: 'Wonderwall (vers, originalgrepp)', artist: 'Oasis', group: 'Kända låtar', bpm: 87, style: 'akustisk',
-    sheet: 'takt: 4/4\n[Vers] Em7 . . . | G . . . | Dsus4 . . . | A7sus4 . . .' },
+    sheet: 'takt: 4/4\n[Vers] Em7 . G . | Dsus4 . A7sus4 . | Em7 . G . | Dsus4 . A7sus4 .' },
   { id: 'l-rising-sun', song: true, strum: 'sexatton', title: 'House of the Rising Sun', artist: 'Trad. (känd med The Animals)', group: 'Kända låtar', bpm: 110, style: 'sexatton',
     sheet: 'takt: 6/8\n[Vers] Am C D F Am C E E\nAm C D F Am E Am E' },
   { id: 'l-free-fallin', song: true, strum: 'atton', title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
@@ -125,10 +125,35 @@ export const STRUM_PATTERNS = [
   { id: 'sexatton', name: '6/8-mönster', meter: '6/8', sub: 1, pattern: 'DDUDDU', level: 2, start: 90,
     tip: 'Räkna 1-2-3-4-5-6 och slå lite hårdare på 1 och 4. Spelar du fingerspel i stället: bas på 1, sedan strängarna uppåt och nedåt.' },
   // Sextondelar (sub: 4): fyra tecken per taktslag – 1 e o a.
-  { id: 'wonderwall', name: 'Wonderwall (sextondelar)', meter: '4/4', sub: 4, pattern: 'D-D-DUDUD-D---DU', push: 14, swing16: 0.12, level: 3, start: 70,
-    tip: 'De två sista slagen (4 o a) tar du redan på nästa ackord – bytet kommer lite före ettan. Det är det som ger låten sitt driv.' },
+  { id: 'wonderwall', name: 'Wonderwall (sextondelar)', meter: '4/4', sub: 4, pattern: 'D-D-DUDUD-D---DU', pushLen: 2, swing16: 0.12, level: 3, start: 70,
+    tip: 'Ackordet byts varannat slag. De två sista slagen före varje byte (o a) tar du redan på nästa ackord – bytet kommer lite tidigt. Det är det som ger låten sitt driv.' },
   { id: 'shuffle', name: 'Shuffle (svängt)', meter: '4/4', pattern: 'DUDUDUDU', swing: true, level: 3, start: 70 },
 ];
+/**
+ * Föregripna byten: vilka platser i mönstret som redan spelar nästa ackord.
+ * changeBeats = taktslag (0 … beatsPerBar-1) där ackordet byts i takten. pushLen = antal platser före bytet.
+ */
+export function pushedSlots(pat, changeBeats, beatsPerBar) {
+  const out = new Set();
+  if (!pat?.pushLen || !changeBeats?.length) return out;
+  const sub = pat.sub || 2;
+  for (let i = 0; i < pat.pattern.length; i++) {
+    const pos = i / sub;
+    for (const c of changeBeats) {
+      let d = c - pos; if (d <= 0) d += beatsPerBar;
+      if (d <= pat.pushLen / sub + 1e-9) out.add(i);
+    }
+  }
+  return out;
+}
+
+/** Taktslag i första takten där ackordet byts (för att visa föregripna byten). */
+export function changeBeatsOf(p) {
+  const sheet = parsedProgression(p);
+  const bpb = sheet.beatsPerBar || 4;
+  return [...new Set(sheet.events.filter((e) => e.chord && e.bar === 0).map((e) => e.beat % bpb))];
+}
+
 export function patternById(id) { return STRUM_PATTERNS.find((p) => p.id === id) || STRUM_PATTERNS[0]; }
 
 /** Föreslaget mönster för en följd, anpassat till vad man klarar: för svåra mönster ersätts med fyra nedslag. */

@@ -75,3 +75,12 @@ test('Slagmönstren har rätt längd för taktart och upplösning', async () => 
     assert(/^[DU-]+$/.test(p.pattern), p.id);
   }
 });
+
+test('Wonderwall: byte varannat slag och föregripna slag före varje byte', async () => {
+  const { progressionById, patternById, pushedSlots, changeBeatsOf, parsedProgression } = await import('../js/progressions.js');
+  const p = progressionById('l-wonderwall');
+  const ev = parsedProgression(p).events.filter((e) => e.chord);
+  assert(ev.every((e) => e.beats === 2), JSON.stringify(ev.map((e) => e.beats)));
+  const pushed = [...pushedSlots(patternById('wonderwall'), changeBeatsOf(p), 4)].sort((a, b) => a - b);
+  assert(JSON.stringify(pushed) === '[6,7,14,15]', JSON.stringify(pushed));
+});

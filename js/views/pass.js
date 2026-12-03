@@ -89,7 +89,7 @@ export function passView(root, params) {
         h('p', {}, whyText(s, song)),
         chordRow(songChordIds(song), { fresh }),
         songFacts(songTempo(s, song)),
-        pat ? strumPreview(pat) : null,
+        pat ? strumPreview(pat, song) : null,
         h('details', { class: 'chart-details' }, h('summary', {}, 'Visa hela ackordschemat'), songChart(song)),
         h('div', { class: 'progress-line' },
           h('span', {}, `Klarat i originaltempo: ${pr?.reached || 0} av 2 pass`),
@@ -183,7 +183,7 @@ export function passView(root, params) {
       const pat = songPattern(song);
       details = [h('p', {}, `Du håller bara ${b.chord} hela tiden och tränar högerhanden på låtens slagmönster. Pilarna visar när du slår ner (↓) och upp (↑). Handen rör sig hela tiden, även på pauserna (·). Det börjar med en takts inräkning.`),
         chordRow([chordForName(b.chord)?.id].filter(Boolean)),
-        pat ? strumPreview(pat) : null,
+        pat ? strumPreview(pat, song) : null,
         pat?.tip ? h('p', { class: 'hint' }, h('b', {}, 'Tips: '), pat.tip) : null,
         h('p', {}, h('b', {}, 'Tempo: '), `${b.bpm} BPM`)];
     } else if (b.type === 'slow' || b.type === 'song') {
@@ -193,7 +193,7 @@ export function passView(root, params) {
         : 'Hela låten med komp. Efter varje varv svarar du hur det gick: sitter det rent höjs tempot 5 BPM, ända upp till originaltempot.'),
         songFacts(b.bpm),
         chordRow(songChordIds(song)),
-        pat ? strumPreview(pat) : null,
+        pat ? strumPreview(pat, song) : null,
         songChart(song, { compact: true })];
     }
     stage.replaceChildren(h('div', { class: 'card next-step' },
