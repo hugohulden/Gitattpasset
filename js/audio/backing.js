@@ -1,6 +1,6 @@
 // Syntetiserat komp: trummor, bas och pad/piano. Allt genereras med Web Audio – inga ljudfiler.
 import { getContext, output, getNoiseBuffer, midiToFreq, playPluck } from './engine.js';
-import { parseChordName, bassMidi, padVoicing, chordForName, chordMidiNotes } from '../chords.js';
+import { parseChordName, bassMidi, padVoicing, chordForName, chordMidiNotes, TUNING as TUNING_MIDI } from '../chords.js';
 
 // Stegen är sextondelar (4 per slag). Basnoter: R grundton, 3 ters, 5 kvint, 6 sext, b7 liten septima, 8 oktav.
 export const STYLES = {
@@ -40,6 +40,12 @@ export const STYLES = {
     kick: [0, 16], snare: [12], hat: [0, 4, 8, 12, 16, 20], hatGain: 0.55, open: [],
     bass: [{ s: 0, n: 'R', d: 10 }, { s: 12, n: '5', d: 10 }],
     comp: [{ s: 0, d: 12, v: 0.7 }, { s: 12, d: 12, v: 0.6 }], tone: 'pad',
+  },
+  reggae: {
+    name: 'Reggae (one drop)', meter: '4/4',
+    kick: [8], snare: [8], rim: true, hat: [0, 2, 4, 6, 8, 10, 12, 14], hatGain: 0.5, open: [],
+    bass: [{ s: 0, n: 'R', d: 3 }, { s: 4, n: '3', d: 2 }, { s: 6, n: '5', d: 2 }, { s: 10, n: 'R', d: 2 }, { s: 12, n: '5', d: 3 }],
+    comp: [], tone: 'piano',
   },
   folk: {
     name: 'Folk/visa', meter: '4/4',
@@ -286,4 +292,36 @@ export function guitarStrum(t, chordName, down = true, { accent = false, dur = 0
   const ng = ctx.createGain();
   ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.035 * vel, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
   n.connect(nf).connect(ng).connect(bus.L); n.start(t, Math.random() * 0.5); n.stop(t + 0.04);
+}
+
+/**
+ * Ett plockat ton i ackordet (fingerplock/arpeggio).
+ * which: 'B' = ackordets basssträng (lägsta strängen som klingar), '1'–'6' = sträng (1 = ljusa e, 6 = tjocka E).
+ * Dämpad sträng → närmaste klingande sträng mot diskanten.
+ */
+export function guitarPick(t, chordName, which, { dur = 0.8, level = 1, transpose = 0, accent = false } = {}) {
+  const chord = chordForName(chordName);
+  if (!chord) { strumSound(t, true); return; }
+  const frets = chord.frets;
+  let idx;
+  if (which === 'B') idx = frets.findIndex((f) => f >= 0);
+  else {
+    idx = 6 - Number(which);
+    while (idx < 5 && frets[idx] < 0) idx++;
+  }
+  if (idx < 0 || frets[idx] < 0) return;
+  const midi = TUNING_MIDI[idx] + frets[idx] + transpose;
+  const bus = guitarBus();
+  const vel = (accent ? 0.62 : 0.5) * level * (0.92 + Math.random() * 0.16);
+  const end = t + Math.max(0.15, dur);
+  for (const [side, variant, lag] of [[bus.L, 0, 0], [bus.R, 1, 0.006]]) {
+    const ctx = getContext();
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vel, t);
+    g.gain.setValueAtTime(vel, end);
+    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.15);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3800;
+    g.connect(f).connect(side);
+    playPluck(midiToFreq(midi), t + lag, { gain: 0.5, dur: end - t + 0.2, dest: g, variant, sustain: true });
+  }
 }

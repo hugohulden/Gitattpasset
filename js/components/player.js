@@ -3,7 +3,7 @@
 import { h, select, toast } from '../ui/dom.js';
 import { unlock, getContext, click } from '../audio/engine.js';
 import { Transport, METERS } from '../audio/scheduler.js';
-import { Band, STYLES, stylesForMeter, strumSound, guitarStrum } from '../audio/backing.js';
+import { Band, STYLES, stylesForMeter, strumSound, guitarStrum, guitarPick } from '../audio/backing.js';
 import { parseChordSheet, progressionTimeline } from '../chordsheet.js';
 import { PROGRESSIONS, parsedProgression, progressionById, changesTrackSheet, STRUM_PATTERNS, patternById, pushedSlots } from '../progressions.js';
 import { chordForName, chordSVG } from '../chords.js';
@@ -72,6 +72,12 @@ export function createPlayer(o = {}) {
       h('li', {}, h('b', {}, '· paus: '), 'handen rör sig ändå, men missar strängarna – lyft den en aning.'),
       h('li', {}, 'Handen pendlar hela tiden ner–upp–ner–upp i jämn takt, som en metronom: ner på siffrorna (1 2 3 4), upp på "o" (och). Mönstret bestäms bara av när du träffar.'),
       h('li', {}, 'Slå från handleden, inte från armbågen, och håll plektrumet löst. Börja långsamt och slå på "Hör slagmönstret" för att höra hur det ska låta.')));
+  const pickHelp = h('details', { class: 'strum-help' },
+    h('summary', {}, 'Så plockar du'),
+    h('ul', {},
+      h('li', {}, h('b', {}, 'B: '), 'ackordets bassträng – den tjockaste strängen som ingår i greppet (t.ex. A-strängen i Am, D-strängen i D). Ta den med tummen.'),
+      h('li', {}, h('b', {}, '1–6: '), 'strängens nummer. 1 = den tunnaste (ljusa e), 2 = B, 3 = G … 6 = tjocka E. Pek-, lång- och ringfinger tar 3, 2 och 1.'),
+      h('li', {}, 'Håll hela greppet nere och låt tonerna ringa in i varandra. En ton per slag i 6/8: räkna 1-2-3-4-5-6.')));
   const playBtn = h('button', { class: 'btn primary big play-btn', type: 'button', onclick: () => (playing ? stop() : start()) }, '▶ Spela');
   const bpmOut = h('output', { class: 'bpm-value' }, String(st.bpm));
   const bpmCtl = h('div', { class: 'stepper', role: 'group', 'aria-label': 'Tempo' },
@@ -85,7 +91,7 @@ export function createPlayer(o = {}) {
       h('div', { class: 'chord-now-wrap' }, h('div', { class: 'label' }, 'Nu'), nowName, nowDiagram),
       h('div', { class: 'chord-next-wrap' }, h('div', { class: 'label' }, 'Nästa'), nextName, nextIn)),
     h('div', { class: 'change-bar', role: 'presentation' }, barFill),
-    beatDots, strumRow, strumHelp);
+    beatDots, strumRow, strumHelp, pickHelp);
 
   const controls = h('div', { class: 'player-controls' }, playBtn, bpmCtl);
   const settingsEl = h('details', { class: 'player-settings', open: o.settingsOpen ?? false }, h('summary', {}, 'Inställningar'));
@@ -165,7 +171,7 @@ export function createPlayer(o = {}) {
       grid.classList.toggle('sixteenths', sub === 4);
       grid.replaceChildren(...cells.map((c, i) => h('button', { type: 'button', class: `strum ${c === '-' ? 'rest' : ''}`, 'aria-label': `Slag ${i + 1}: ${c === 'D' ? 'ned' : c === 'U' ? 'upp' : 'paus'}`,
         onclick: () => { cells[i] = c === '-' ? 'D' : c === 'D' ? 'U' : '-'; draw(); } },
-        h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'), h('small', {}, slotLabel(i, sub)))));
+        h('b', {}, cellGlyph(c)), h('small', {}, slotLabel(i, sub)))));
     };
     const resize = (newSub) => {
       const n = meterBeats * newSub;
@@ -202,7 +208,8 @@ export function createPlayer(o = {}) {
     return sub === 4 ? ['', 'e', 'o', 'a'][i % 4] : 'o';
   }
 
-  function pretty(p) { return p.replace(/D/g, '↓').replace(/U/g, '↑').replace(/-/g, '·'); }
+  function cellGlyph(c) { return c === 'D' ? '↓' : c === 'U' ? '↑' : c === '-' ? '·' : c; }
+  function pretty(p) { return [...p].map(cellGlyph).join(''); }
 
   /** Bygg tidslinjen. Returnerar felmeddelande eller ''. */
   function rebuild() {
@@ -234,7 +241,8 @@ export function createPlayer(o = {}) {
   function renderStrum() {
     const p = curPattern();
     strumRow.hidden = !p;
-    strumHelp.hidden = !p;
+    strumHelp.hidden = !p || !!p.pick;
+    pickHelp.hidden = !p || !p.pick;
     lastStrum = -2;
     if (!p) return;
     strumRow.classList.toggle('sixteenths', subOf(p) === 4);
@@ -242,7 +250,7 @@ export function createPlayer(o = {}) {
     const changes = [...new Set(timeline.items.filter((it) => it.start < countIn && it.chord).map((it) => it.start % countIn))];
     const pushed = pushedSlots(p, changes, countIn);
     strumRow.replaceChildren(...[...p.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${pushed.has(i) ? ' push' : ''}`, title: pushed.has(i) ? 'Byt redan här till nästa ackord' : null },
-      h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'),
+      h('b', {}, cellGlyph(c)),
       h('small', {}, slotLabel(i, subOf(p))))));
   }
 
@@ -282,6 +290,15 @@ export function createPlayer(o = {}) {
       const len = p.pattern.length;
       const i = Math.floor(info.stepInBar / per) % len;
       const c = p.pattern[i];
+      if (c === '-') return;
+      const tp = st.capoOn ? st.capo : 0;
+      if (p.pick) {
+        let gapP = 1;
+        while (gapP < len && p.pattern[(i + gapP) % len] === '-') gapP++;
+        // Plockade toner får ringa ut över hela takten, som på inspelningen.
+        if (chord) guitarPick(time, chord, c, { dur: Math.max(gapP * per * info.stepDur, 4 * per * info.stepDur), transpose: tp, accent: i === 0 });
+        return;
+      }
       if (c !== 'D' && c !== 'U') return;
       let t = time;
       if (p.swing && info.stepInBeat === 2) t += info.stepDur * 4 * (2 / 3 - 1 / 2);
@@ -289,14 +306,14 @@ export function createPlayer(o = {}) {
       // Ringtid: fram till nästa slag i mönstret.
       let gap = 1;
       while (gap < len && p.pattern[(i + gap) % len] === '-') gap++;
-      const dur = gap * per * info.stepDur;
+      const dur = p.staccato ? Math.min(0.12, gap * per * info.stepDur) : gap * per * info.stepDur;
       // Föregripet byte: slag strax före ett ackordbyte spelar redan nästa ackord.
       const ahead = p.pushLen ? timeline.items[itemAt(musicBeat + info.stepInBeat / 4 + p.pushLen / subOf(p) - 1e-6).idx].chord : chord;
       const pushedNow = !!p.pushLen && ahead !== chord;
       const name = pushedNow ? ahead : chord;
       const acc = METERS[sheet.meter]?.accents || [];
       const accent = (info.stepInBeat === 0 && ((acc[info.beatInBar] ?? 0) >= 1 || (countIn === 4 && info.beatInBar === 2))) || pushedNow;
-      if (name) guitarStrum(t, name, c === 'D', { accent, dur, transpose: st.capoOn ? st.capo : 0 });
+      if (name) guitarStrum(t, name, c === 'D', { accent, dur, transpose: tp });
       else strumSound(t, c === 'D');
     }
   }

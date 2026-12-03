@@ -63,5 +63,6 @@ export function strumPreview(pat, song = null) {
   const pushed = song ? pushedSlots(pat, changeBeatsOf(song), parsedProgression(song).beatsPerBar || 4) : new Set();
   return h('div', { class: `strum-row${sub === 4 ? ' sixteenths' : ''}`, 'aria-label': `Slagmönster ${pat.name}` },
     [...pat.pattern].map((c, i) => h('span', { class: `strum ${c === '-' ? 'rest' : ''}${pushed.has(i) ? ' push' : ''}` },
-      h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : '·'), h('small', {}, slotLabel(i, sub)))));
+      h('b', {}, c === 'D' ? '↓' : c === 'U' ? '↑' : c === '-' ? '·' : c), h('small', {}, slotLabel(i, sub)))),
+    pat.pick ? h('p', { class: 'hint pick-note' }, 'Plock: B = bassträngen i greppet, siffrorna = strängnummer (1 = tunnaste).') : null);
 }

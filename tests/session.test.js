@@ -42,8 +42,10 @@ test('Grepp du redan kan övas inte i greppsteget', () => {
   const plan = S.buildPlan(s);
   const grips = plan.blocks.find((b) => b.type === 'grips');
   assert(!grips || grips.chords.every((id) => !['A', 'D', 'E'].includes(id)), JSON.stringify(grips));
-  const all = stateWith(['A', 'D', 'E', 'G', 'C', 'Em', 'Am', 'Dm', 'F', 'Dsus4', 'Em7', 'A7sus4', 'Bm', 'A7', 'D7', 'E7']);
-  assert(!S.buildPlan(all).blocks.some((b) => b.type === 'grips'));
+  const knownAll = ['A', 'D', 'E', 'G', 'C', 'Em', 'Am', 'Dm', 'F', 'Dsus4', 'Em7', 'A7sus4', 'Bm', 'A7', 'D7', 'E7'];
+  const all = stateWith(knownAll);
+  const g2 = S.buildPlan(all).blocks.find((b) => b.type === 'grips');
+  assert(!g2 || g2.chords.every((id) => !knownAll.includes(id)), JSON.stringify(g2));
 });
 
 test('Veckans låt: helst ett nytt grepp, inte under din nivå', () => {

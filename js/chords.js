@@ -69,6 +69,17 @@ export const CHORDS = [
     tips: 'Wonderwall-varianten: ring- och lillfinger ligger kvar på band 3 (B och hög e) genom hela låten – de är ditt "ankare". Låt G-strängen klinga öppen.' },
   { id: 'A7sus4', name: 'A7sus4', level: 6, frets: [-1, 0, 2, 0, 3, 3], fingers: [0, 0, 2, 0, 3, 4],
     tips: 'Som Em7-greppet men långfingret flyttat till D-strängen och låga E dämpad. Ring- och lillfinger står still på band 3.' },
+  // Originalgrepp till kända låtar (Zombie, Wish You Were Here, A Horse with No Name).
+  { id: 'Cmaj7', name: 'Cmaj7', level: 6, frets: [-1, 3, 2, 0, 0, 0], fingers: [0, 3, 2, 0, 0, 0],
+    tips: 'Som C men utan pekfingret – B-strängen klingar öppen. Mjukt och drömskt (Zombie).' },
+  { id: 'G6', name: 'G6', level: 6, frets: [3, 2, 0, 0, 0, 0], fingers: [2, 1, 0, 0, 0, 0],
+    tips: 'Bara två fingrar på de två basssträngarna, resten öppet. Används i Zombie.' },
+  { id: 'D/F#', name: 'D/F#', level: 6, frets: [2, -1, 0, 2, 3, 2], fingers: [1, 0, 0, 2, 4, 3],
+    tips: 'D-greppet med F# i basen (band 2 på låga E, med tummen eller pekfingret). A-strängen dämpas. Ger en gående baslinje, t.ex. C → D/F# → G.' },
+  { id: 'Am/E', name: 'Am/E', level: 6, frets: [0, 0, 2, 2, 1, 0], fingers: [0, 0, 2, 3, 1, 0],
+    tips: 'Vanligt Am men låt även låga E klinga – basen blir E. Används i Wish You Were Here.' },
+  { id: 'D6add9/F#', name: 'D6add9/F#', level: 6, frets: [2, -1, 0, 2, 0, 0], fingers: [1, 0, 0, 2, 0, 0],
+    tips: 'Originalgreppet i A Horse with No Name: band 2 på låga E och på G-strängen, A-strängen dämpad, resten öppet. Byt fram och tillbaka mot Em med två fingrar.' },
 ];
 
 export const CHORD_ORDER = CHORDS.map((c) => c.id);
@@ -107,9 +118,9 @@ const QUALITIES = {
   '': [0, 4, 7], m: [0, 3, 7], min: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], maj: [0, 4, 7],
   m7: [0, 3, 7, 10], m6: [0, 3, 7, 9], 6: [0, 4, 7, 9], sus2: [0, 2, 7], sus4: [0, 5, 7], sus: [0, 5, 7],
   5: [0, 7], dim: [0, 3, 6], dim7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10], aug: [0, 4, 8], '+': [0, 4, 8],
-  9: [0, 4, 7, 10, 14], add9: [0, 4, 7, 14], m9: [0, 3, 7, 10, 14], '7sus4': [0, 5, 7, 10],
+  9: [0, 4, 7, 10, 14], add9: [0, 4, 7, 14], '6add9': [0, 4, 7, 9, 14], m9: [0, 3, 7, 10, 14], '7sus4': [0, 5, 7, 10],
 };
-export const CHORD_RE = /^([A-H])([#b♯♭]?)(maj7|maj|m7b5|m7|m6|m9|min|m|dim7|dim|aug|\+|sus2|sus4|7sus4|sus|add9|7|9|6|5)?(?:\/([A-H])([#b♯♭]?))?$/;
+export const CHORD_RE = /^([A-H])([#b♯♭]?)(maj7|maj|m7b5|m7|m6|m9|min|m|dim7|dim|aug|\+|sus2|sus4|7sus4|sus|add9|6add9|7|9|6|5)?(?:\/([A-H])([#b♯♭]?))?$/;
 
 function pcOf(letter, acc) {
   let pc = NOTE_PC[letter];

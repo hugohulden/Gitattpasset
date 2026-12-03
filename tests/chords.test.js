@@ -72,8 +72,29 @@ test('Slagmönstren har rätt längd för taktart och upplösning', async () => 
   for (const p of STRUM_PATTERNS) {
     const beats = +p.meter.split('/')[0];
     assert(p.pattern.length === beats * (p.sub || 2), `${p.id}: ${p.pattern.length}`);
-    assert(/^[DU-]+$/.test(p.pattern), p.id);
+    assert(p.pick ? /^[B1-6-]+$/.test(p.pattern) : /^[DU-]+$/.test(p.pattern), p.id);
   }
+});
+
+test('Låtarnas stil och mönster finns och passar taktarten', async () => {
+  const { SONGS, patternById, parsedProgression } = await import('../js/progressions.js');
+  const { STYLES } = await import('../js/audio/backing.js');
+  for (const p of SONGS) {
+    const sheet = parsedProgression(p);
+    assert(!sheet.errors.length, `${p.id}: ${sheet.errors.map((e) => e.msg)}`);
+    if (p.style) assert(STYLES[p.style] && STYLES[p.style].meter === sheet.meter, `${p.id}: stil ${p.style}`);
+    if (p.strum) assert(patternById(p.strum)?.meter === sheet.meter, `${p.id}: mönster ${p.strum}`);
+    assert(p.bpm >= 50 && p.bpm <= 200, `${p.id}: bpm`);
+  }
+});
+
+test('Originalgreppen finns och har rätt toner', async () => {
+  const { chordForName, chordMidiNotes } = await import('../js/chords.js');
+  const pcs = (n) => new Set(chordMidiNotes(chordForName(n)).map((m) => m % 12));
+  for (const n of ['Cmaj7', 'G6', 'D/F#', 'Am/E', 'D6add9/F#']) assert(chordForName(n), n);
+  assert(chordMidiNotes(chordForName('D/F#'))[0] % 12 === 6, 'D/F# ska ha F# i basen');
+  assert(chordMidiNotes(chordForName('Am/E'))[0] % 12 === 4, 'Am/E ska ha E i basen');
+  assert(pcs('Cmaj7').has(11) && pcs('G6').has(4), 'maj7/6-toner');
 });
 
 test('Wonderwall: byte varannat slag och föregripna slag före varje byte', async () => {
