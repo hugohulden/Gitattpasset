@@ -1,6 +1,7 @@
 import { test, assert, assertEq } from './harness.js';
 import { defaultState } from '../js/storage.js';
 import * as S from '../js/session.js';
+import { progressionById } from '../js/progressions.js';
 
 function seeded(seed = 7) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 function stateWith(known) { const s = defaultState(); S.placeAfterOnboarding(s, known); return s; }
@@ -19,19 +20,57 @@ test('Kan några ackord: nästa okända låses upp', () => {
 
 test('Standardpass är 20 minuter och snabbpass 10', () => {
   const s = stateWith(['A', 'D', 'E']);
-  assert(S.planSeconds(S.buildPlan(s, { rng: seeded() })) === 1200);
-  const q = S.buildPlan(s, { quick: true, rng: seeded() });
+  assert(S.planSeconds(S.buildPlan(s)) === 1200, S.planSeconds(S.buildPlan(s)));
+  const q = S.buildPlan(s, { quick: true });
   assert(S.planSeconds(q) === 600, S.planSeconds(q));
-  assert(!q.blocks.some((b) => b.type === 'perfect'));
+  assert(!q.blocks.some((b) => b.type === 'grips'));
 });
 
-test('Passet väljer tre olika par och halva tiden är musik/rytm', () => {
+test('Passet bygger på en låt: byten ur låten och låten sist', () => {
   const s = stateWith(['A', 'D', 'E', 'Am', 'Em', 'G', 'C']);
-  const plan = S.buildPlan(s, { rng: seeded() });
-  const omc = plan.blocks.find((b) => b.type === 'omc');
-  assert(omc.pairs.length === 3 && new Set(omc.pairs).size === 3);
-  const music = plan.blocks.find((b) => b.type === 'music');
-  assert(music.dur >= 480);
+  const plan = S.buildPlan(s);
+  const song = plan.songId;
+  const ch = plan.blocks.find((b) => b.type === 'changes');
+  const songPairs = S.songPairs(progressionById(song));
+  assert(ch.pairs.every((k) => songPairs.includes(k) || songPairs.includes(k.split('|').reverse().join('|'))), JSON.stringify(ch.pairs));
+  assertEq(plan.blocks.map((b) => b.type).slice(-3), ['strum', 'slow', 'song']);
+  assert(plan.blocks.at(-1).dur >= 480);
+});
+
+test('Grepp du redan kan övas inte i greppsteget', () => {
+  const s = stateWith(['A', 'D', 'E']);
+  const plan = S.buildPlan(s);
+  const grips = plan.blocks.find((b) => b.type === 'grips');
+  assert(!grips || grips.chords.every((id) => !['A', 'D', 'E'].includes(id)), JSON.stringify(grips));
+  const all = stateWith(['A', 'D', 'E', 'G', 'C', 'Em', 'Am', 'Dm', 'F', 'Dsus4', 'Em7', 'A7sus4', 'Bm', 'A7', 'D7', 'E7']);
+  assert(!S.buildPlan(all).blocks.some((b) => b.type === 'grips'));
+});
+
+test('Veckans låt: helst ett nytt grepp, inte under din nivå', () => {
+  const s = stateWith(['A', 'D', 'E']);
+  assert(S.newChordsIn(s, S.pickFocusSong(s)).length === 1, S.pickFocusSong(s).id);
+  const adv = stateWith(['A', 'D', 'E', 'G', 'C', 'Em', 'Am', 'Dm', 'F']);
+  assert(S.pickFocusSong(adv).id !== 'l-three-little-birds');
+});
+
+test('Låttempo höjs vid rent varv och låten blir klar efter två dagar i originaltempo', () => {
+  const s = stateWith(['A', 'D', 'E', 'Em']);
+  const p = progressionById('l-horse');
+  const start = S.songTempo(s, p);
+  assert(start < p.bpm);
+  assert(S.recordSongRound(s, p, start, 'clean') === start + 5);
+  assert(S.recordSongRound(s, p, start + 5, 'no') === start);
+  S.recordSongRound(s, p, p.bpm, 'clean');
+  assert(!S.songCompleted(s, p.id));
+  s.songProgress[p.id].reachedDays.push('2000-01-01'); s.songProgress[p.id].reached = 2;
+  assert(S.songCompleted(s, p.id));
+  S.setFocusSong(s, p.id);
+  assert(S.pickFocusSong(s).id !== p.id);
+});
+
+test('Låtstegen går från lätt till svårt', () => {
+  const l = S.songLadder();
+  for (let i = 1; i < l.length; i++) assert(S.songDifficulty(l[i - 1]) <= S.songDifficulty(l[i]));
 });
 
 test('Svaga par väljs oftare än starka', () => {

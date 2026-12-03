@@ -1,29 +1,16 @@
 // Inställningar, export/import och onboarding.
 import { h, select, toast, field } from '../ui/dom.js';
 import { getState, update, exportJSON, importJSON, resetAll } from '../storage.js';
-import { BLOCK_INFO, placeAfterOnboarding } from '../session.js';
+import { placeAfterOnboarding } from '../session.js';
 import { CHORDS, LEVELS, chordSVG, displayName } from '../chords.js';
 import { CLICK_SOUNDS } from '../audio/metronome.js';
 import { checkForUpdate, installedVersion, UPDATE_MESSAGES } from '../update.js';
-
-const BLOCK_KEYS = ['tune', 'perfect', 'omc', 'rhythm', 'music'];
-
-function minutesInput(val, onChange, label) {
-  const inp = h('input', { type: 'number', min: '0', max: '30', step: '0.5', value: String(val / 60), inputmode: 'decimal', 'aria-label': label });
-  inp.addEventListener('change', () => { const v = parseFloat(inp.value.replace(',', '.')); if (v >= 0) onChange(Math.round(v * 60)); });
-  return inp;
-}
 
 export function settingsView(root, params) {
   let showPasteFromRoute = null;
   const render = () => {
     const s = getState();
     const set = s.settings;
-    const total = (b) => Math.round(BLOCK_KEYS.reduce((a, k) => a + b[k], 0) / 60 * 10) / 10;
-    const blockTable = (key, title) => h('div', { class: 'card' },
-      h('h2', {}, `${title} (${total(set[key])} min)`),
-      h('div', { class: 'block-settings' }, BLOCK_KEYS.map((k) => field(`${BLOCK_INFO[k].icon} ${BLOCK_INFO[k].title} (min)`,
-        minutesInput(set[key][k], (v) => { update((st) => { st.settings[key][k] = v; }); render(); }, `${title}: ${BLOCK_INFO[k].title} i minuter`)))));
     const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: async (e) => {
       const f = e.target.files[0]; if (!f) return;
       try { importJSON(await f.text()); toast('Data importerad.'); render(); } catch (err) { toast(`Kunde inte importera: ${err.message}`); }
@@ -67,14 +54,10 @@ export function settingsView(root, params) {
         field('Dominerande hand (spegelvänder ackorddiagrammen)', select([['right', 'Högerhänt'], ['left', 'Vänsterhänt']], set.hand, (v) => update((st) => { st.settings.hand = v; }))),
         field('Påminnelsetid', h('input', { type: 'time', value: set.reminderTime, onchange: (e) => update((st) => { st.settings.reminderTime = e.target.value; }) }), 'Visas på startsidan om dagens pass inte är gjort.'),
         field('Metronomljud', select(CLICK_SOUNDS.map((c) => [c.id, c.label]), set.clickSound, (v) => update((st) => { st.settings.clickSound = v; })))),
-      blockTable('blocks', 'Dagens pass'),
-      blockTable('quickBlocks', 'Snabbpass'),
-      h('div', { class: 'card' }, h('h2', {}, 'One Minute Changes'),
-        field('Antal par i dagens pass', select([[2, '2'], [3, '3'], [4, '4']], set.omcPairsFull, (v) => update((st) => { st.settings.omcPairsFull = +v; }))),
-        field('Antal par i snabbpass', select([[1, '1'], [2, '2'], [3, '3']], set.omcPairsQuick, (v) => update((st) => { st.settings.omcPairsQuick = +v; }))),
+      h('div', { class: 'card' }, h('h2', {}, 'Byten (One Minute Changes)'),
         field('Vila mellan paren (sekunder)', select([[0, 'Ingen'], [10, '10'], [15, '15'], [20, '20'], [30, '30']], set.omcRest, (v) => update((st) => { st.settings.omcRest = +v; }))),
-        field('Mål (byten/minut) för underhåll', select([[40, '40'], [50, '50'], [60, '60'], [70, '70']], set.omcTarget, (v) => update((st) => { st.settings.omcTarget = +v; }))),
-        field('Gräns för att låsa upp nästa ackord', select([[20, '20'], [25, '25'], [30, '30'], [35, '35'], [40, '40']], set.omcUnlock, (v) => update((st) => { st.settings.omcUnlock = +v; })))),
+        field('Mål (byten/minut) – par över målet övas mer sällan', select([[40, '40'], [50, '50'], [60, '60'], [70, '70']], set.omcTarget, (v) => update((st) => { st.settings.omcTarget = +v; }))),
+        field('Byten/minut innan ett nytt grepp räknas som säkert', select([[20, '20'], [25, '25'], [30, '30'], [35, '35'], [40, '40']], set.omcUnlock, (v) => update((st) => { st.settings.omcUnlock = +v; })))),
       h('div', { class: 'card' }, h('h2', {}, 'Uppdatering'),
         h('p', { class: 'hint' }, versionText),
         h('button', { class: 'btn', type: 'button', onclick: async (e) => {

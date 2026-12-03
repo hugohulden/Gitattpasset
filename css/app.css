@@ -413,3 +413,31 @@ textarea { font-family: var(--mono); font-size: .95rem; line-height: 1.5; resize
 .strum.push { box-shadow: inset 0 -3px 0 var(--accent); }
 
 .transfer-text { width: 100%; font: .8rem/1.3 ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); margin: 6px 0; }
+
+/* ---- Låtbaserat pass ---- */
+.eyebrow { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.focus-song h2 { margin: 2px 0 0; font-size: 1.6rem; }
+.chord-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chord-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; min-width: 72px; }
+.chord-card b { font-size: 1.1rem; }
+.chord-card.fresh { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.chord-card .badge { position: absolute; top: -8px; right: -6px; background: var(--accent); color: var(--accent-ink); font-size: .7rem; font-weight: 800; padding: 1px 6px; border-radius: 8px; }
+.mini-diagram svg { width: 64px; height: auto; display: block; }
+.facts { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.song-chart { display: grid; gap: 8px; margin: 10px 0; }
+.chart-label { font-size: .8rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.chart-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.chart-bar { display: flex; gap: 6px; justify-content: space-around; padding: 8px 4px; border-left: 2px solid var(--line); font-weight: 800; font-size: 1.15rem; }
+.song-chart.compact .chart-bar { padding: 4px 2px; font-size: 1rem; }
+.chart-details summary { cursor: pointer; color: var(--accent); font-weight: 700; margin: 6px 0; }
+.progress-line { margin: 8px 0; }
+.song-ladder { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ladder-btn { width: 100%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 56px; height: auto; padding: 8px 12px; }
+.ladder-btn small { color: var(--muted); font-weight: 400; }
+.song-ladder li.current .ladder-btn { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.next-step h2 { margin: 4px 0; font-size: 1.6rem; }
+.next-step .row { margin-top: 16px; }
+.pair-preview { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pair-preview li { border-top: 1px solid var(--line); padding-top: 8px; }
+.done-card { border-color: var(--accent); }
+.tune-box:empty { display: none; }

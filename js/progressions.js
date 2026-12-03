@@ -72,6 +72,18 @@ export const PROGRESSIONS = [
     sheet: 'takt: 6/8\n[Vers] Am C D F Am C E E\nAm C D F Am E Am E' },
   { id: 'l-free-fallin', song: true, strum: 'atton', title: "Free Fallin'", artist: 'Tom Petty', group: 'Kända låtar', bpm: 84, style: 'rock',
     sheet: 'takt: 4/4\nD . Dsus4 . | D . A . | D . Dsus4 . | D . A .' },
+  { id: 'l-wonderful-tonight', song: true, strum: 'folk', title: 'Wonderful Tonight', artist: 'Eric Clapton', group: 'Kända låtar', bpm: 96, style: 'ballad',
+    sheet: 'takt: 4/4\nG . . . | D . . . | C . . . | D . . .' },
+  { id: 'l-country-roads', song: true, strum: 'folk', title: 'Take Me Home, Country Roads', artist: 'John Denver', group: 'Kända låtar', bpm: 82, style: 'folk',
+    sheet: 'takt: 4/4\n[Vers] G . . . | Em . . . | D . . . | C . . . | G . . . | G . . .\n[Refräng] G . . . | D . . . | Em . . . | C . . .\nG . . . | D . . . | C . . . | G . . .' },
+  { id: 'l-have-you-ever', song: true, strum: 'atton', title: 'Have You Ever Seen the Rain', artist: 'Creedence Clearwater Revival', group: 'Kända låtar', bpm: 116, style: 'rock',
+    sheet: 'takt: 4/4\n[Vers] C . . . | C . . . | G . . . | C . . .\n[Refräng] F . G . | C . Am . | F . G . | C . . .' },
+  { id: 'l-someone-loved', song: true, strum: 'pop', title: 'Someone You Loved', artist: 'Lewis Capaldi', group: 'Kända låtar', bpm: 110, style: 'ballad',
+    sheet: 'takt: 4/4\nC . . . | G . . . | Am . . . | F . . .' },
+  { id: 'l-save-tonight', song: true, strum: 'atton', title: 'Save Tonight', artist: 'Eagle-Eye Cherry', group: 'Kända låtar', bpm: 120, style: 'rock',
+    sheet: 'takt: 4/4\nAm . F . | C . G . | Am . F . | C . G .' },
+  { id: 'l-with-or-without', song: true, strum: 'atton', title: 'With or Without You', artist: 'U2', group: 'Kända låtar', bpm: 110, style: 'rock',
+    sheet: 'takt: 4/4\nD . . . | A . . . | Bm . . . | G . . .' },
 ];
 
 export const SONGS = PROGRESSIONS.filter((p) => p.song);

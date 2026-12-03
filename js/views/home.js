@@ -3,9 +3,9 @@ import { h } from '../ui/dom.js';
 import { getState } from '../storage.js';
 import { unlock } from '../audio/engine.js';
 import { streak, doneToday, totalMinutes } from '../stats.js';
-import { activeChords, nextLockedChord, gatePairs, pairScore, isMaintenance, missingChords } from '../session.js';
-import { SONGS } from '../progressions.js';
-import { displayName, pairLabel, chordById } from '../chords.js';
+import { activeChords, pickFocusSong, songProgress, songTempo, newChordsIn, songChordIds, songLadder, songCompleted } from '../session.js';
+import { displayName } from '../chords.js';
+import { chordRow } from '../components/songInfo.js';
 import { interleavingNote } from './pass.js';
 
 function pastReminder(time) {
@@ -18,10 +18,11 @@ export function homeView(root) {
   const s = getState();
   const done = doneToday(s);
   const st = streak(s);
-  const start = (quick) => () => { unlock(); location.hash = `#/pass?start=1${quick ? '&snabb=1' : ''}`; };
-  const next = nextLockedChord(s);
-  const gate = gatePairs(s);
-  const target = s.settings.omcUnlock;
+  const start = (quick) => () => { unlock(); location.hash = `#/pass${quick ? '?snabb=1' : ''}`; };
+  const song = pickFocusSong(s);
+  const pr = songProgress(s, song.id);
+  const fresh = newChordsIn(s, song);
+  const doneSongs = songLadder().filter((p) => songCompleted(s, p.id)).length;
 
   const reminder = done
     ? h('div', { class: 'banner ok', role: 'status' }, '✅ Dagens pass är gjort. Snyggt!')
@@ -39,22 +40,21 @@ export function homeView(root) {
       h('div', { class: 'stat' }, h('b', {}, `${st}`), h('small', {}, st === 1 ? 'dag i rad' : 'dagar i rad')),
       h('div', { class: 'stat' }, h('b', {}, `${totalMinutes(s)}`), h('small', {}, 'minuter totalt')),
       h('div', { class: 'stat' }, h('b', {}, `${activeChords(s).length}`), h('small', {}, 'ackord'))),
+    h('div', { class: 'card focus-song' },
+      h('div', { class: 'eyebrow' }, '🎯 Veckans låt'),
+      h('h2', {}, song.title), h('p', { class: 'hint' }, song.artist || ''),
+      chordRow(songChordIds(song), { fresh }),
+      h('div', { class: 'meter', role: 'meter', 'aria-label': 'Tempo mot originalet', 'aria-valuemin': '0', 'aria-valuemax': String(song.bpm), 'aria-valuenow': String(songTempo(s, song)) },
+        h('div', { class: 'meter-fill', style: { width: `${Math.min(100, (songTempo(s, song) / song.bpm) * 100)}%` } })),
+      h('p', { class: 'hint' }, `Du övar i ${songTempo(s, song)} BPM – originalet går i ${song.bpm} BPM. Klarat i originaltempo: ${pr?.reached || 0} av 2 pass.`),
+      h('a', { class: 'btn', href: '#/pass' }, 'Se dagens plan och byt låt')),
     h('div', { class: 'card' },
       h('h2', {}, 'Dina ackord'),
       h('div', { class: 'chips' }, activeChords(s).map((id) => h('a', { class: 'chip', href: `#/ackord/${encodeURIComponent(id)}` }, displayName(id)))),
-      next ? [
-        h('p', { class: 'hint' }, `Nästa ackord (${displayName(next)}, nivå ${chordById(next).level}) låses upp när alla par nedan når ${target} byten/minut:`),
-        h('ul', { class: 'gate-list' }, gate.map((k) => {
-          const sc = pairScore(s, k); const v = sc ? sc.recentBest : 0;
-          return h('li', {}, h('span', {}, pairLabel(k)),
-            h('div', { class: 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(target), 'aria-valuenow': String(v), 'aria-label': pairLabel(k) },
-              h('div', { class: 'meter-fill', style: { width: `${Math.min(100, (v / target) * 100)}%` } })),
-            h('b', {}, isMaintenance(s, k) ? '✓' : `${v}`));
-        })),
-      ] : h('p', {}, 'Du har låst upp alla ackord i appen! 🎸')),
+      h('p', { class: 'hint' }, `${doneSongs} ${doneSongs === 1 ? 'låt' : 'låtar'} klara av ${songLadder().length}. Nya grepp kommer med låtarna.`)),
     h('a', { class: 'card song-teaser', href: '#/spela/kanda' },
-      h('b', {}, `⭐ ${SONGS.filter((p) => !missingChords(s, p).length).length} kända låtar du kan spela`),
-      h('small', { class: 'hint' }, (() => { const n = SONGS.find((p) => missingChords(s, p).length === 1); return n ? `Nästa: ${n.title} – lär dig ${missingChords(s, n)[0]}` : 'Se alla låtar'; })())),
+      h('b', {}, '⭐ Alla kända låtar'),
+      h('small', { class: 'hint' }, 'Spela vilken låt du vill, när du vill.')),
     h('nav', { class: 'quick-links', 'aria-label': 'Genvägar' },
       h('a', { class: 'tile', href: '#/spela/metronom' }, h('span', { 'aria-hidden': 'true' }, '⏲️'), 'Metronom'),
       h('a', { class: 'tile', href: '#/spela/komp' }, h('span', { 'aria-hidden': 'true' }, '🥁'), 'Kompspår'),
